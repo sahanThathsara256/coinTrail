@@ -53,3 +53,20 @@ export async function latestVerificationToken(): Promise<string> {
 
   return match[1]
 }
+
+export async function latestPasswordResetToken(): Promise<string> {
+  const messages = await readMailbox()
+  const message = messages.findLast((mail) => mail.subject.includes('Reset'))
+
+  if (!message) {
+    throw new Error('The development mailbox has no password reset email.')
+  }
+
+  const match = /[?&]token=([A-Za-z0-9_-]+)/.exec(message.text)
+
+  if (!match?.[1]) {
+    throw new Error('The password reset email does not contain a token.')
+  }
+
+  return match[1]
+}

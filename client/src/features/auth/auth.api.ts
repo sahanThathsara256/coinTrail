@@ -1,11 +1,15 @@
 import type {
+  ForgotPasswordInput,
   GetApiAuthMeResponse,
+  PostApiAuthForgotPasswordResponse,
   PostApiAuthResendVerificationResponse,
+  PostApiAuthResetPasswordResponse,
   PostApiAuthSignInResponse,
   PostApiAuthSignOutResponse,
   PostApiAuthSignUpResponse,
   PostApiAuthVerifyEmailResponse,
   ResendVerificationInput,
+  ResetPasswordInput,
   SignInInput,
   SignUpInput,
   VerifyEmailInput,
@@ -44,6 +48,26 @@ export function resendVerification(
   input: ResendVerificationInput,
 ): Promise<PostApiAuthResendVerificationResponse> {
   return apiRequest('/api/auth/resend-verification', {
+    method: 'POST',
+    body: input,
+    refreshOnUnauthorized: false,
+  })
+}
+
+export function forgotPassword(
+  input: ForgotPasswordInput,
+): Promise<PostApiAuthForgotPasswordResponse> {
+  return apiRequest('/api/auth/forgot-password', {
+    method: 'POST',
+    body: input,
+    refreshOnUnauthorized: false,
+  })
+}
+
+export function resetPassword(
+  input: ResetPasswordInput,
+): Promise<PostApiAuthResetPasswordResponse> {
+  return apiRequest('/api/auth/reset-password', {
     method: 'POST',
     body: input,
     refreshOnUnauthorized: false,

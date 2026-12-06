@@ -154,6 +154,111 @@ describe('auth pages', () => {
     expect(await screen.findByText(/your email is verified/i)).toBeInTheDocument()
   })
 
+  it('requests a password reset and shows the generic inbox state', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+
+      if (url.endsWith('/api/auth/me')) {
+        return signedOut()
+      }
+
+      if (url.endsWith('/api/auth/forgot-password')) {
+        return jsonResponse({
+          data: { message: 'If that email has an account, we sent a password reset link.' },
+        })
+      }
+
+      throw new Error(`Unexpected request: ${url}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderWithProviders(<App />, { route: '/forgot-password' })
+
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: 'ada@example.com' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /send reset link/i }))
+
+    expect(await screen.findByRole('heading', { name: /check your inbox/i })).toBeInTheDocument()
+    expect(screen.getByText(/if an account exists for ada@example.com/i)).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/api/auth/forgot-password'),
+      expect.objectContaining({ method: 'POST' }),
+    )
+  })
+
+  it('resets the password and points the user to sign in', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+
+        if (url.endsWith('/api/auth/me')) {
+          return signedOut()
+        }
+
+        if (url.endsWith('/api/auth/reset-password')) {
+          return jsonResponse({
+            data: { message: 'Your password has been changed. Sign in with your new password.' },
+          })
+        }
+
+        throw new Error(`Unexpected request: ${url}`)
+      }),
+    )
+
+    renderWithProviders(<App />, { route: '/reset-password?token=abcdefghijklmnopqrstuvwxyz' })
+
+    fireEvent.change(screen.getByLabelText(/^new password/i), {
+      target: { value: 'difference-engine' },
+    })
+    fireEvent.change(screen.getByLabelText(/^confirm new password/i), {
+      target: { value: 'difference-engine' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /^reset password$/i }))
+
+    expect(await screen.findByRole('heading', { name: /password changed/i })).toBeInTheDocument()
+    expect(screen.getByText(/your password has been changed/i)).toBeInTheDocument()
+  })
+
+  it('blocks a reset when the passwords do not match', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+
+      if (url.endsWith('/api/auth/me')) {
+        return signedOut()
+      }
+
+      throw new Error(`Unexpected request: ${url}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderWithProviders(<App />, { route: '/reset-password?token=abcdefghijklmnopqrstuvwxyz' })
+
+    fireEvent.change(screen.getByLabelText(/^new password/i), {
+      target: { value: 'difference-engine' },
+    })
+    fireEvent.change(screen.getByLabelText(/^confirm new password/i), {
+      target: { value: 'analytical-engine' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /^reset password$/i }))
+
+    expect(await screen.findByText(/the passwords do not match/i)).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      expect.stringContaining('/api/auth/reset-password'),
+      expect.anything(),
+    )
+  })
+
+  it('explains a reset link that is missing its token', async () => {
+    renderWithProviders(<App />, { route: '/reset-password' })
+
+    expect(
+      await screen.findByRole('heading', { name: /reset link is incomplete/i }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /request a new link/i })).toBeInTheDocument()
+  })
+
   it('sends signed-out visitors from the dashboard to sign in', async () => {
     renderWithProviders(<App />, { route: '/dashboard' })
 

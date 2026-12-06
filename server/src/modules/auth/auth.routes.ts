@@ -6,8 +6,10 @@ import { authRateLimiter } from '../../shared/rate-limit.js'
 import { REFRESH_COOKIE, clearAuthCookies, setAuthCookies } from './auth.cookies.js'
 import { requireAuth, requireUser } from './auth.middleware.js'
 import {
+  forgotPasswordSchema,
   messageResponseSchema,
   resendVerificationSchema,
+  resetPasswordSchema,
   signInSchema,
   signUpSchema,
   userResponseSchema,
@@ -15,7 +17,9 @@ import {
 } from './auth.schema.js'
 import {
   refreshSession,
+  requestPasswordReset,
   resendVerification,
+  resetPassword,
   signIn,
   signOut,
   signUp,
@@ -54,6 +58,28 @@ authRouter.post('/resend-verification', authRateLimiter, async (req, res) => {
   res.json({
     data: {
       message: 'If that email needs verification, we sent a new link.',
+    },
+  })
+})
+
+authRouter.post('/forgot-password', authRateLimiter, async (req, res) => {
+  const input = forgotPasswordSchema.parse(req.body)
+  await requestPasswordReset(input.email)
+
+  res.json({
+    data: {
+      message: 'If that email has an account, we sent a password reset link.',
+    },
+  })
+})
+
+authRouter.post('/reset-password', authRateLimiter, async (req, res) => {
+  const input = resetPasswordSchema.parse(req.body)
+  await resetPassword(input)
+
+  res.json({
+    data: {
+      message: 'Your password has been changed. Sign in with your new password.',
     },
   })
 })
@@ -131,6 +157,30 @@ registry.registerPath({
   responses: {
     200: successResponse('Request accepted', messageResponseSchema),
     400: errorResponse('Validation failed'),
+  },
+})
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/auth/forgot-password',
+  tags: ['Auth'],
+  summary: 'Email a password reset link when the account exists',
+  request: { body: jsonBody(forgotPasswordSchema) },
+  responses: {
+    200: successResponse('Request accepted', messageResponseSchema),
+    400: errorResponse('Validation failed'),
+  },
+})
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/auth/reset-password',
+  tags: ['Auth'],
+  summary: 'Choose a new password with the token from the email link',
+  request: { body: jsonBody(resetPasswordSchema) },
+  responses: {
+    200: successResponse('Password changed', messageResponseSchema),
+    400: errorResponse('The token is invalid, expired, or the input failed validation'),
   },
 })
 

@@ -1,4 +1,4 @@
-import { Alert, Button, Link, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Link, Stack, TextField, Typography } from '@mui/material'
 import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link as RouterLink, Navigate, useLocation, useNavigate } from 'react-router-dom'
@@ -109,6 +109,11 @@ export function SignInPage() {
           required
           fullWidth
         />
+        <Box sx={{ textAlign: 'right', mt: -1 }}>
+          <Link component={RouterLink} to="/forgot-password" variant="body2">
+            Forgot password?
+          </Link>
+        </Box>
         <Button type="submit" variant="contained" size="large" disabled={signInMutation.isPending}>
           {signInMutation.isPending ? 'Signing in…' : 'Sign in'}
         </Button>

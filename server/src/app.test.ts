@@ -25,6 +25,8 @@ describe('app', () => {
     expect(response.status).toBe(200)
     expect(response.body.paths).toHaveProperty('/api/auth/sign-up')
     expect(response.body.paths).toHaveProperty('/api/auth/sign-in')
+    expect(response.body.paths).toHaveProperty('/api/auth/forgot-password')
+    expect(response.body.paths).toHaveProperty('/api/auth/reset-password')
     expect(response.body.components.schemas).toHaveProperty('SignUpInput')
   })
 })

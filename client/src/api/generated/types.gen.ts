@@ -30,6 +30,15 @@ export type ResendVerificationInput = {
   email: string
 }
 
+export type ForgotPasswordInput = {
+  email: string
+}
+
+export type ResetPasswordInput = {
+  token: string
+  password: string
+}
+
 export type UserResponse = {
   user: User
 }
@@ -135,6 +144,64 @@ export type PostApiAuthResendVerificationResponses = {
 
 export type PostApiAuthResendVerificationResponse =
   PostApiAuthResendVerificationResponses[keyof PostApiAuthResendVerificationResponses]
+
+export type PostApiAuthForgotPasswordData = {
+  body: ForgotPasswordInput
+  path?: never
+  query?: never
+  url: '/api/auth/forgot-password'
+}
+
+export type PostApiAuthForgotPasswordErrors = {
+  /**
+   * Validation failed
+   */
+  400: ErrorResponse
+}
+
+export type PostApiAuthForgotPasswordError =
+  PostApiAuthForgotPasswordErrors[keyof PostApiAuthForgotPasswordErrors]
+
+export type PostApiAuthForgotPasswordResponses = {
+  /**
+   * Request accepted
+   */
+  200: {
+    data: MessageResponse
+  }
+}
+
+export type PostApiAuthForgotPasswordResponse =
+  PostApiAuthForgotPasswordResponses[keyof PostApiAuthForgotPasswordResponses]
+
+export type PostApiAuthResetPasswordData = {
+  body: ResetPasswordInput
+  path?: never
+  query?: never
+  url: '/api/auth/reset-password'
+}
+
+export type PostApiAuthResetPasswordErrors = {
+  /**
+   * The token is invalid, expired, or the input failed validation
+   */
+  400: ErrorResponse
+}
+
+export type PostApiAuthResetPasswordError =
+  PostApiAuthResetPasswordErrors[keyof PostApiAuthResetPasswordErrors]
+
+export type PostApiAuthResetPasswordResponses = {
+  /**
+   * Password changed
+   */
+  200: {
+    data: MessageResponse
+  }
+}
+
+export type PostApiAuthResetPasswordResponse =
+  PostApiAuthResetPasswordResponses[keyof PostApiAuthResetPasswordResponses]
 
 export type PostApiAuthSignInData = {
   body: SignInInput

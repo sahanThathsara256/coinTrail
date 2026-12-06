@@ -38,6 +38,19 @@ export const resendVerificationSchema = z
   })
   .openapi('ResendVerificationInput')
 
+export const forgotPasswordSchema = z
+  .object({
+    email: emailSchema,
+  })
+  .openapi('ForgotPasswordInput')
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().min(20, 'This reset link is not valid.').max(200),
+    password: passwordSchema,
+  })
+  .openapi('ResetPasswordInput')
+
 export const publicUserSchema = z
   .object({
     id: z.string(),
@@ -64,4 +77,6 @@ export type SignUpInput = z.infer<typeof signUpSchema>
 export type SignInInput = z.infer<typeof signInSchema>
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
 export type PublicUser = z.infer<typeof publicUserSchema>

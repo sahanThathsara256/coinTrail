@@ -4,7 +4,12 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../app.js'
 import { prisma } from '../../shared/prisma.js'
 import { hasTestDatabase, resetDatabase } from '../../test/db.js'
-import { clearMailbox, latestVerificationToken, readMailbox } from '../../test/mailbox.js'
+import {
+  clearMailbox,
+  latestPasswordResetToken,
+  latestVerificationToken,
+  readMailbox,
+} from '../../test/mailbox.js'
 
 const app = createApp()
 
@@ -160,6 +165,132 @@ describe.skipIf(!hasTestDatabase)('auth API', () => {
     expect(known.status).toBe(200)
     expect(unknown.status).toBe(200)
     expect(known.body).toEqual(unknown.body)
+  })
+
+  it('emails a reset link without revealing whether an account exists', async () => {
+    const agent = request.agent(app)
+    await signUpAndVerify(agent)
+    await clearMailbox()
+
+    const known = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: validUser.email })
+    const unknown = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: 'nobody@example.com' })
+
+    expect(known.status).toBe(200)
+    expect(unknown.status).toBe(200)
+    expect(known.body).toEqual(unknown.body)
+
+    const messages = await readMailbox()
+    expect(messages).toHaveLength(1)
+    expect(messages[0]?.to).toBe(validUser.email)
+    expect(messages[0]?.subject).toContain('Reset')
+  })
+
+  it('resets the password once with the emailed token', async () => {
+    const agent = request.agent(app)
+    await signUpAndVerify(agent)
+
+    const forgot = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: validUser.email })
+    expect(forgot.status).toBe(200)
+
+    const token = await latestPasswordResetToken()
+    const newPassword = 'difference-engine'
+
+    const reset = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token, password: newPassword })
+    expect(reset.status).toBe(200)
+
+    const oldPassword = await request(app).post('/api/auth/sign-in').send({
+      email: validUser.email,
+      password: validUser.password,
+    })
+    expect(oldPassword.status).toBe(401)
+
+    const newPasswordSignIn = await request(app).post('/api/auth/sign-in').send({
+      email: validUser.email,
+      password: newPassword,
+    })
+    expect(newPasswordSignIn.status).toBe(200)
+
+    const reuse = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token, password: 'another-password' })
+    expect(reuse.status).toBe(400)
+    expect(reuse.body.error.code).toBe('INVALID_RESET_TOKEN')
+  })
+
+  it('rejects an expired reset token', async () => {
+    const agent = request.agent(app)
+    await signUpAndVerify(agent)
+
+    await request(app).post('/api/auth/forgot-password').send({ email: validUser.email })
+    const token = await latestPasswordResetToken()
+
+    await prisma.passwordResetToken.updateMany({
+      data: { expiresAt: new Date(Date.now() - 1_000) },
+    })
+
+    const reset = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token, password: 'difference-engine' })
+
+    expect(reset.status).toBe(400)
+    expect(reset.body.error.code).toBe('INVALID_RESET_TOKEN')
+  })
+
+  it('keeps an unverified email unverified after a reset', async () => {
+    const agent = request.agent(app)
+    await agent.post('/api/auth/sign-up').send(validUser)
+
+    await request(app).post('/api/auth/forgot-password').send({ email: validUser.email })
+    const token = await latestPasswordResetToken()
+
+    const reset = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token, password: 'difference-engine' })
+    expect(reset.status).toBe(200)
+
+    const signInResponse = await request(app).post('/api/auth/sign-in').send({
+      email: validUser.email,
+      password: 'difference-engine',
+    })
+    expect(signInResponse.status).toBe(403)
+    expect(signInResponse.body.error.code).toBe('EMAIL_NOT_VERIFIED')
+  })
+
+  it('keeps existing sessions after a password reset', async () => {
+    const agent = request.agent(app)
+    await signUpAndVerify(agent)
+    await signIn(agent)
+
+    await request(app).post('/api/auth/forgot-password').send({ email: validUser.email })
+    const token = await latestPasswordResetToken()
+
+    const reset = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token, password: 'difference-engine' })
+    expect(reset.status).toBe(200)
+
+    const refreshed = await agent.post('/api/auth/refresh')
+    expect(refreshed.status).toBe(200)
+  })
+
+  it('rejects a weak new password with the validation error shape', async () => {
+    const response = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token: 'a-valid-looking-token-value', password: 'short' })
+
+    expect(response.status).toBe(400)
+    expect(response.body.error.code).toBe('VALIDATION_ERROR')
+    expect(response.body.error.details).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: 'password' })]),
+    )
   })
 
   it('rejects a wrong password with a generic message', async () => {

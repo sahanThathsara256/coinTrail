@@ -4,12 +4,13 @@ Update this file after every meaningful implementation change.
 
 ## Current Phase
 
-- Authentication slice complete. Next: remaining auth methods and the first dashboard features.
+- Authentication slice: email/password sign-in and password reset are complete. Next: Google sign-in,
+  2FA, and account deletion.
 
 ## Current Goal
 
-- Email/password auth works end to end. Next up: Google sign-in, password reset, 2FA, and account
-  deletion, then the real dashboard screens.
+- Finish the remaining authentication methods (Google sign-in, authenticator-app 2FA, and account
+  deletion), then start the real dashboard screens.
 
 ## Completed
 
@@ -61,12 +62,23 @@ Update this file after every meaningful implementation change.
   - `RequireAuth` route guard and a signed-in dashboard placeholder at `/dashboard`.
   - Vite dev proxy for `/api` and `/openapi.json` to `http://localhost:4000`; `VITE_API_URL` stays
     empty locally and points at the API origin in production.
+- Password reset:
+  - `POST /api/auth/forgot-password` always returns the same response, whether or not the email
+    exists, and emails a single-use reset link when it does.
+  - `POST /api/auth/reset-password` hashes the new password, deletes every reset token for the user,
+    and rejects missing, expired, or already-used tokens with `INVALID_RESET_TOKEN`.
+  - Reset tokens are random, stored as SHA-256 hashes, expire after 1 hour
+    (`PASSWORD_RESET_TOKEN_TTL_MINUTES`), and the `password_reset_tokens` migration stores them.
+  - Resetting a password keeps existing sessions signed in and keeps an unverified email
+    unverified (the user must still verify before signing in).
+  - Client: `/forgot-password` and `/reset-password?token=…` pages, plus a "Forgot password?" link
+    on the sign-in page.
 - Tests: landing page (including signed-in header), `formatMoney`, typed API client refresh/retry
-  behaviour, client auth flows (including sign-out), and 14 server tests covering auth,
-  verification, normalization, refresh rotation/reuse revocation, sign out, validation, health,
-  404s, and OpenAPI.
-- Verified: `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm test` (client 16,
-  server 14), and `npm run build` pass.
+  behaviour, client auth flows (including sign-out, forgot password, reset password, and password
+  confirmation), and 20 server tests covering auth, verification, password reset, normalization,
+  refresh rotation/reuse revocation, sign out, validation, health, 404s, and OpenAPI.
+- Verified: `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm test` (client 20,
+  server 20), and `npm run build` pass.
 
 ## In Progress
 
@@ -74,8 +86,7 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- Remaining authentication: Google sign-in, password reset, authenticator-app 2FA, and delete
-  account.
+- Remaining authentication: Google sign-in, authenticator-app 2FA, and delete account.
 - Dashboard feature units: records, budgets and goals, recurring expenses and subscriptions,
   reports, chat, and settings.
 - Connect production infrastructure: Neon `DATABASE_URL`, Resend domain/API key, Render API, and
@@ -103,6 +114,12 @@ Update this file after every meaningful implementation change.
   rotating opaque refresh tokens. Cookies use `SameSite=None; Secure` in production and `Lax` in
   development/test.
 - Refresh-token reuse is treated as theft and revokes every active session for that user.
+- Password reset tokens follow the verification-token pattern: random, stored as SHA-256 hashes,
+  single-use, and valid for 1 hour. Forgot-password responses are identical whether or not the email
+  exists, so the endpoint does not reveal account state.
+- Resetting a password keeps existing sessions signed in and leaves `emailVerifiedAt` unchanged, so
+  an unverified account must still verify its email before signing in (decided with Sahan on
+  2026-12-06).
 - Local development runs Prisma 7's `prisma dev` (PGlite over TCP) instead of Docker. Tests use a
   separate `cointrail_test` schema selected through `TEST_DATABASE_URL`.
 - Client API types are generated from the server's OpenAPI document; no hand-written duplicate

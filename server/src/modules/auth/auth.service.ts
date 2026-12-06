@@ -11,11 +11,12 @@ import {
 import { logger } from '../../shared/logger.js'
 import { prisma } from '../../shared/prisma.js'
 import type { AuthTokens } from './auth.cookies.js'
-import { sendVerificationEmail } from './auth.mailer.js'
-import type { PublicUser, SignInInput, SignUpInput } from './auth.schema.js'
+import { sendPasswordResetEmail, sendVerificationEmail } from './auth.mailer.js'
+import type { PublicUser, ResetPasswordInput, SignInInput, SignUpInput } from './auth.schema.js'
 import { signAccessToken } from './auth.tokens.js'
 
 const VERIFICATION_FAILED = 'This verification link is invalid or has expired.'
+const RESET_FAILED = 'This reset link is invalid or has expired.'
 
 let dummyPasswordHash: string | undefined
 
@@ -114,6 +115,55 @@ export async function verifyEmail(token: string): Promise<void> {
       data: { emailVerifiedAt: new Date() },
     }),
     prisma.emailVerificationToken.deleteMany({ where: { userId: record.userId } }),
+  ])
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  const user = await prisma.user.findUnique({ where: { email } })
+
+  if (!user) {
+    return
+  }
+
+  const token = newToken()
+  const expiresAt = new Date(Date.now() + config.passwordResetTokenTtlMs)
+
+  await prisma.$transaction([
+    prisma.passwordResetToken.deleteMany({ where: { userId: user.id } }),
+    prisma.passwordResetToken.create({
+      data: { userId: user.id, tokenHash: hashToken(token), expiresAt },
+    }),
+  ])
+
+  try {
+    await sendPasswordResetEmail({ to: user.email, name: user.name, token })
+  } catch (error) {
+    logger.error({ err: error, userId: user.id }, 'Could not send the password reset email')
+  }
+}
+
+export async function resetPassword(input: ResetPasswordInput): Promise<void> {
+  const record = await prisma.passwordResetToken.findUnique({
+    where: { tokenHash: hashToken(input.token) },
+  })
+
+  if (!record) {
+    throw new BadRequestError(RESET_FAILED, 'INVALID_RESET_TOKEN')
+  }
+
+  if (record.expiresAt.getTime() <= Date.now()) {
+    await prisma.passwordResetToken.delete({ where: { id: record.id } })
+    throw new BadRequestError(RESET_FAILED, 'INVALID_RESET_TOKEN')
+  }
+
+  const passwordHash = await bcrypt.hash(input.password, config.bcryptRounds)
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: record.userId },
+      data: { passwordHash },
+    }),
+    prisma.passwordResetToken.deleteMany({ where: { userId: record.userId } }),
   ])
 }
 

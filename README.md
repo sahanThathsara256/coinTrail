@@ -11,8 +11,8 @@ This is an npm-workspaces monorepo:
 ## Status
 
 The public landing page and the email/password authentication slice are implemented: sign up, email
-verification, sign in, rotating sessions, a route guard, the signed-in landing header, and a
-dashboard placeholder. Google sign-in, password reset, 2FA, and account deletion come later.
+verification, sign in, password reset, rotating sessions, a route guard, the signed-in landing
+header, and a dashboard placeholder. Google sign-in, 2FA, and account deletion come later.
 
 ## Requirements
 
