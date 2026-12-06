@@ -1,75 +1,100 @@
-# React + TypeScript + Vite
+# CoinTrail
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+CoinTrail is a responsive web app that helps individuals and young professionals track income and expenses, set budgets and savings goals, and understand their spending with AI.
 
-Currently, two official plugins are available:
+This is an npm-workspaces monorepo:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `client/` — React + Vite single-page app (landing page and the signed-in app).
+- `server/` — Express API, Prisma schema, and authentication.
+- `context/` — product, architecture, UI, standards, workflow, and progress docs.
 
-## React Compiler
+## Status
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The public landing page and the email/password authentication slice are implemented: sign up, email
+verification, sign in, rotating sessions, a route guard, the signed-in landing header, and a
+dashboard placeholder. Google sign-in, password reset, 2FA, and account deletion come later.
 
-## Expanding the ESLint configuration
+## Requirements
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- Node.js 22 or newer (developed on Node 26)
+- npm 11 or newer
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Getting started
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+cp server/.env.example server/.env
+cp client/.env.example client/.env
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Fill in `server/.env`. For local development, start Prisma's local PostgreSQL (no Docker needed),
+copy the connection string it prints into `DATABASE_URL`, then apply the migrations:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+cd server
+npx prisma dev --name cointrail --detach
+npx prisma migrate deploy
+cd ..
 ```
+
+Then run the API and the client in separate terminals:
+
+```bash
+npm run dev:server
+```
+
+```bash
+npm run dev
+```
+
+The client runs at `http://localhost:5173` and proxies `/api` to `http://localhost:4000`. Local
+verification emails are written as JSON files to `server/.dev-mail/`.
+
+To run the server tests against a separate schema, set `TEST_DATABASE_URL` in `server/.env` (for
+example with `&schema=cointrail_test`). Without it, the database-backed tests are skipped.
+
+## Root scripts
+
+| Script                | What it does                                             |
+| --------------------- | -------------------------------------------------------- |
+| `npm run dev`         | Start the Vite dev server for `client/`                  |
+| `npm run dev:client`  | Same as `npm run dev`                                    |
+| `npm run dev:server`  | Start the Express API with watch mode                    |
+| `npm run build`       | Type-check and build the client, then build the server   |
+| `npm run preview`     | Serve the production client build                        |
+| `npm run lint`        | Run ESLint for both workspaces                           |
+| `npm run typecheck`   | Run the TypeScript project builds for both workspaces    |
+| `npm test`            | Run both Vitest suites once                              |
+| `npm run test:client` | Run the client suite                                     |
+| `npm run test:server` | Run the server suite                                     |
+| `npm run api:types`   | Regenerate `server/openapi.json` and the client API types |
+| `npm run format`      | Format the repo with Prettier                            |
+| `npm run format:check`| Check formatting with Prettier                           |
+
+## Client structure
+
+```text
+client/src/
+  api/generated/  Types generated from the server's OpenAPI document
+  features/
+    auth/         Auth pages, provider, route guard, and API calls
+    dashboard/    Signed-in dashboard placeholder
+    landing/      Landing page, preview components, and sample data
+  shared/         Typed API client and shared components/helpers
+  theme/          MUI light and dark theme, theme provider
+  test/           Vitest setup and test render helpers
+```
+
+## Server structure
+
+```text
+server/src/
+  modules/auth/   Auth routes, service, schemas, and tests
+  openapi/        OpenAPI registry and document writer
+  shared/         Config, logger, errors, Prisma client, middleware
+server/prisma/    Prisma schema and migrations
+```
+
+## Documentation
+
+Product and engineering context lives in [`context/`](./context). Start with `project-overview.md`, then `architecture.md`.

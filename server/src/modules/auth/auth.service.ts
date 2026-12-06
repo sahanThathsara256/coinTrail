@@ -1,0 +1,213 @@
+import { createHash, randomBytes } from 'node:crypto'
+import bcrypt from 'bcryptjs'
+import type { User } from '../../generated/prisma/client.js'
+import { config } from '../../shared/config.js'
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  UnauthorizedError,
+} from '../../shared/errors.js'
+import { logger } from '../../shared/logger.js'
+import { prisma } from '../../shared/prisma.js'
+import type { AuthTokens } from './auth.cookies.js'
+import { sendVerificationEmail } from './auth.mailer.js'
+import type { PublicUser, SignInInput, SignUpInput } from './auth.schema.js'
+import { signAccessToken } from './auth.tokens.js'
+
+const VERIFICATION_FAILED = 'This verification link is invalid or has expired.'
+
+let dummyPasswordHash: string | undefined
+
+function hashToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex')
+}
+
+function newToken(): string {
+  return randomBytes(48).toString('base64url')
+}
+
+async function getDummyPasswordHash(): Promise<string> {
+  dummyPasswordHash ??= await bcrypt.hash('cointrail-not-a-real-password', config.bcryptRounds)
+  return dummyPasswordHash
+}
+
+export function toPublicUser(user: User): PublicUser {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    emailVerifiedAt: user.emailVerifiedAt?.toISOString() ?? null,
+    createdAt: user.createdAt.toISOString(),
+  }
+}
+
+async function issueVerificationEmail(user: User): Promise<void> {
+  const token = newToken()
+  const expiresAt = new Date(Date.now() + config.verificationTokenTtlMs)
+
+  await prisma.$transaction([
+    prisma.emailVerificationToken.deleteMany({ where: { userId: user.id } }),
+    prisma.emailVerificationToken.create({
+      data: { userId: user.id, tokenHash: hashToken(token), expiresAt },
+    }),
+  ])
+
+  try {
+    await sendVerificationEmail({ to: user.email, name: user.name, token })
+  } catch (error) {
+    logger.error({ err: error, userId: user.id }, 'Could not send the verification email')
+  }
+}
+
+export async function signUp(input: SignUpInput): Promise<void> {
+  const existing = await prisma.user.findUnique({ where: { email: input.email } })
+
+  if (existing) {
+    if (existing.emailVerifiedAt) {
+      throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE')
+    }
+
+    await issueVerificationEmail(existing)
+    return
+  }
+
+  const passwordHash = await bcrypt.hash(input.password, config.bcryptRounds)
+  const user = await prisma.user.create({
+    data: {
+      name: input.name,
+      email: input.email,
+      passwordHash,
+    },
+  })
+
+  await issueVerificationEmail(user)
+}
+
+export async function resendVerification(email: string): Promise<void> {
+  const user = await prisma.user.findUnique({ where: { email } })
+
+  if (!user || user.emailVerifiedAt) {
+    return
+  }
+
+  await issueVerificationEmail(user)
+}
+
+export async function verifyEmail(token: string): Promise<void> {
+  const record = await prisma.emailVerificationToken.findUnique({
+    where: { tokenHash: hashToken(token) },
+  })
+
+  if (!record) {
+    throw new BadRequestError(VERIFICATION_FAILED, 'INVALID_VERIFICATION_TOKEN')
+  }
+
+  if (record.expiresAt.getTime() <= Date.now()) {
+    await prisma.emailVerificationToken.delete({ where: { id: record.id } })
+    throw new BadRequestError(VERIFICATION_FAILED, 'INVALID_VERIFICATION_TOKEN')
+  }
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: record.userId },
+      data: { emailVerifiedAt: new Date() },
+    }),
+    prisma.emailVerificationToken.deleteMany({ where: { userId: record.userId } }),
+  ])
+}
+
+async function createSession(user: User): Promise<AuthTokens> {
+  const accessToken = await signAccessToken(user.id)
+  const refreshToken = newToken()
+  const refreshExpiresAt = new Date(Date.now() + config.refreshTokenTtlMs)
+
+  await prisma.refreshToken.create({
+    data: {
+      userId: user.id,
+      tokenHash: hashToken(refreshToken),
+      expiresAt: refreshExpiresAt,
+    },
+  })
+
+  return { accessToken, refreshToken, refreshExpiresAt }
+}
+
+export interface SignInResult {
+  user: PublicUser
+  tokens: AuthTokens
+}
+
+export async function signIn(input: SignInInput): Promise<SignInResult> {
+  const user = await prisma.user.findUnique({ where: { email: input.email } })
+  const passwordHash = user?.passwordHash ?? (await getDummyPasswordHash())
+  const passwordMatches = await bcrypt.compare(input.password, passwordHash)
+
+  if (!user || !passwordMatches) {
+    throw new UnauthorizedError('Email or password is incorrect.', 'INVALID_CREDENTIALS')
+  }
+
+  if (!user.emailVerifiedAt) {
+    throw new ForbiddenError('Verify your email before signing in.', 'EMAIL_NOT_VERIFIED')
+  }
+
+  return { user: toPublicUser(user), tokens: await createSession(user) }
+}
+
+async function revokeAllSessions(userId: string): Promise<void> {
+  await prisma.refreshToken.updateMany({
+    where: { userId, revokedAt: null },
+    data: { revokedAt: new Date() },
+  })
+}
+
+export async function refreshSession(refreshToken: string): Promise<SignInResult> {
+  const record = await prisma.refreshToken.findUnique({
+    where: { tokenHash: hashToken(refreshToken) },
+    include: { user: true },
+  })
+
+  if (!record) {
+    throw new UnauthorizedError('Your session has expired. Sign in again.', 'SESSION_EXPIRED')
+  }
+
+  if (record.revokedAt) {
+    await revokeAllSessions(record.userId)
+    throw new UnauthorizedError('Your session has expired. Sign in again.', 'SESSION_EXPIRED')
+  }
+
+  if (record.expiresAt.getTime() <= Date.now()) {
+    await prisma.refreshToken.delete({ where: { id: record.id } })
+    throw new UnauthorizedError('Your session has expired. Sign in again.', 'SESSION_EXPIRED')
+  }
+
+  if (!record.user.emailVerifiedAt) {
+    await revokeAllSessions(record.userId)
+    throw new ForbiddenError('Verify your email before signing in.', 'EMAIL_NOT_VERIFIED')
+  }
+
+  const tokens = await createSession(record.user)
+
+  await prisma.refreshToken.update({
+    where: { id: record.id },
+    data: { revokedAt: new Date() },
+  })
+
+  return { user: toPublicUser(record.user), tokens }
+}
+
+export async function signOut(refreshToken: string | undefined): Promise<void> {
+  if (!refreshToken) {
+    return
+  }
+
+  await prisma.refreshToken.updateMany({
+    where: { tokenHash: hashToken(refreshToken), revokedAt: null },
+    data: { revokedAt: new Date() },
+  })
+}
+
+export async function findUserById(userId: string): Promise<PublicUser | null> {
+  const user = await prisma.user.findUnique({ where: { id: userId } })
+  return user ? toPublicUser(user) : null
+}
