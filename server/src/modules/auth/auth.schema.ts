@@ -51,6 +51,18 @@ export const resetPasswordSchema = z
   })
   .openapi('ResetPasswordInput')
 
+export const googleSignInSchema = z
+  .object({
+    credential: z.string().min(20, 'Google sign-in failed. Try again.').max(8000),
+  })
+  .openapi('GoogleSignInInput')
+
+export const deleteAccountSchema = z
+  .object({
+    email: emailSchema,
+  })
+  .openapi('DeleteAccountInput')
+
 export const publicUserSchema = z
   .object({
     id: z.string(),
@@ -79,4 +91,6 @@ export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
+export type GoogleSignInInput = z.infer<typeof googleSignInSchema>
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>
 export type PublicUser = z.infer<typeof publicUserSchema>

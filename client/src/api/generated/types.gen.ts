@@ -56,6 +56,14 @@ export type SignInInput = {
   password: string
 }
 
+export type GoogleSignInInput = {
+  credential: string
+}
+
+export type DeleteAccountInput = {
+  email: string
+}
+
 export type PostApiAuthSignUpData = {
   body: SignUpInput
   path?: never
@@ -242,6 +250,49 @@ export type PostApiAuthSignInResponses = {
 
 export type PostApiAuthSignInResponse = PostApiAuthSignInResponses[keyof PostApiAuthSignInResponses]
 
+export type PostApiAuthGoogleData = {
+  body: GoogleSignInInput
+  path?: never
+  query?: never
+  url: '/api/auth/google'
+}
+
+export type PostApiAuthGoogleErrors = {
+  /**
+   * Validation failed
+   */
+  400: ErrorResponse
+  /**
+   * The Google credential is invalid or expired
+   */
+  401: ErrorResponse
+  /**
+   * Google has not verified the email address
+   */
+  403: ErrorResponse
+  /**
+   * The email is linked to a different Google account
+   */
+  409: ErrorResponse
+  /**
+   * Google sign-in is not configured
+   */
+  503: ErrorResponse
+}
+
+export type PostApiAuthGoogleError = PostApiAuthGoogleErrors[keyof PostApiAuthGoogleErrors]
+
+export type PostApiAuthGoogleResponses = {
+  /**
+   * Signed in; auth cookies are set
+   */
+  200: {
+    data: UserResponse
+  }
+}
+
+export type PostApiAuthGoogleResponse = PostApiAuthGoogleResponses[keyof PostApiAuthGoogleResponses]
+
 export type PostApiAuthRefreshData = {
   body?: never
   path?: never
@@ -315,3 +366,40 @@ export type GetApiAuthMeResponses = {
 }
 
 export type GetApiAuthMeResponse = GetApiAuthMeResponses[keyof GetApiAuthMeResponses]
+
+export type PostApiAuthDeleteAccountData = {
+  body: DeleteAccountInput
+  path?: never
+  query?: never
+  url: '/api/auth/delete-account'
+}
+
+export type PostApiAuthDeleteAccountErrors = {
+  /**
+   * The confirmation email does not match or validation failed
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * Too many attempts
+   */
+  429: ErrorResponse
+}
+
+export type PostApiAuthDeleteAccountError =
+  PostApiAuthDeleteAccountErrors[keyof PostApiAuthDeleteAccountErrors]
+
+export type PostApiAuthDeleteAccountResponses = {
+  /**
+   * Account deleted; auth cookies are cleared
+   */
+  200: {
+    data: MessageResponse
+  }
+}
+
+export type PostApiAuthDeleteAccountResponse =
+  PostApiAuthDeleteAccountResponses[keyof PostApiAuthDeleteAccountResponses]

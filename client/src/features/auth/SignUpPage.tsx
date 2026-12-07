@@ -5,10 +5,11 @@ import { Link as RouterLink, Navigate } from 'react-router-dom'
 import { resendVerification } from './auth.api'
 import { authErrorMessage } from './auth-errors'
 import { AuthPageLayout } from './AuthPageLayout'
+import { GoogleSignIn } from './GoogleSignIn'
 import { useAuth } from './use-auth'
 
 export function SignUpPage() {
-  const { user, signUp } = useAuth()
+  const { user, signUp, signInWithGoogle } = useAuth()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -19,6 +20,10 @@ export function SignUpPage() {
     onSuccess: (_message, variables) => {
       setSubmittedEmail(variables.email)
     },
+  })
+
+  const googleMutation = useMutation({
+    mutationFn: signInWithGoogle,
   })
 
   const resendMutation = useMutation({
@@ -89,45 +94,60 @@ export function SignUpPage() {
         </Typography>
       }
     >
-      <Stack component="form" spacing={2.5} onSubmit={handleSubmit}>
-        {signUpMutation.isError ? (
+      <Stack spacing={2.5}>
+        <GoogleSignIn onCredential={(credential) => googleMutation.mutate(credential)} />
+
+        {googleMutation.isError ? (
           <Alert severity="error" role="alert">
-            {authErrorMessage(signUpMutation.error)}
+            {authErrorMessage(googleMutation.error)}
           </Alert>
         ) : null}
 
-        <TextField
-          label="Name"
-          autoComplete="name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          required
-          fullWidth
-          autoFocus
-        />
-        <TextField
-          label="Email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          required
-          fullWidth
-        />
-        <TextField
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          helperText="Use at least 8 characters."
-          required
-          fullWidth
-          slotProps={{ htmlInput: { minLength: 8, maxLength: 72 } }}
-        />
-        <Button type="submit" variant="contained" size="large" disabled={signUpMutation.isPending}>
-          {signUpMutation.isPending ? 'Creating account…' : 'Sign up'}
-        </Button>
+        <Stack component="form" spacing={2.5} onSubmit={handleSubmit}>
+          {signUpMutation.isError ? (
+            <Alert severity="error" role="alert">
+              {authErrorMessage(signUpMutation.error)}
+            </Alert>
+          ) : null}
+
+          <TextField
+            label="Name"
+            autoComplete="name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            required
+            fullWidth
+            autoFocus
+          />
+          <TextField
+            label="Email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+            fullWidth
+          />
+          <TextField
+            label="Password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            helperText="Use at least 8 characters."
+            required
+            fullWidth
+            slotProps={{ htmlInput: { minLength: 8, maxLength: 72 } }}
+          />
+          <Button
+            type="submit"
+            variant="contained"
+            size="large"
+            disabled={signUpMutation.isPending}
+          >
+            {signUpMutation.isPending ? 'Creating account…' : 'Sign up'}
+          </Button>
+        </Stack>
       </Stack>
     </AuthPageLayout>
   )

@@ -1,5 +1,5 @@
 import { AppBar, Box, Button, Container, Paper, Stack, Toolbar, Typography } from '@mui/material'
-import { useNavigate } from 'react-router-dom'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { Logo } from '../../shared/Logo'
 import { useAuth } from '../auth/use-auth'
 
@@ -65,6 +65,27 @@ export function DashboardPage() {
               <Box>
                 <Button variant="outlined" onClick={handleSignOut}>
                   Sign out
+                </Button>
+              </Box>
+            </Stack>
+          </Paper>
+
+          <Paper sx={{ p: { xs: 3, sm: 4 }, mt: 3, maxWidth: 720 }}>
+            <Stack spacing={2}>
+              <Typography variant="h3" component="h2">
+                Delete your account
+              </Typography>
+              <Typography color="text.secondary">
+                Permanently remove your account and all of your data. This cannot be undone.
+              </Typography>
+              <Box>
+                <Button
+                  component={RouterLink}
+                  to="/delete-account"
+                  color="error"
+                  variant="outlined"
+                >
+                  Delete account
                 </Button>
               </Box>
             </Stack>

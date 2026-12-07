@@ -11,8 +11,16 @@ import {
 import { logger } from '../../shared/logger.js'
 import { prisma } from '../../shared/prisma.js'
 import type { AuthTokens } from './auth.cookies.js'
+import { verifyGoogleCredential } from './auth.google.js'
 import { sendPasswordResetEmail, sendVerificationEmail } from './auth.mailer.js'
-import type { PublicUser, ResetPasswordInput, SignInInput, SignUpInput } from './auth.schema.js'
+import type {
+  DeleteAccountInput,
+  GoogleSignInInput,
+  PublicUser,
+  ResetPasswordInput,
+  SignInInput,
+  SignUpInput,
+} from './auth.schema.js'
 import { signAccessToken } from './auth.tokens.js'
 
 const VERIFICATION_FAILED = 'This verification link is invalid or has expired.'
@@ -204,6 +212,62 @@ export async function signIn(input: SignInInput): Promise<SignInResult> {
   return { user: toPublicUser(user), tokens: await createSession(user) }
 }
 
+export async function signInWithGoogle(input: GoogleSignInInput): Promise<SignInResult> {
+  const profile = await verifyGoogleCredential(input.credential)
+
+  if (!profile.emailVerified) {
+    throw new ForbiddenError(
+      'Google has not verified this email address.',
+      'GOOGLE_EMAIL_NOT_VERIFIED',
+    )
+  }
+
+  const byGoogleId = await prisma.user.findUnique({ where: { googleId: profile.googleId } })
+
+  if (byGoogleId) {
+    const user = byGoogleId.emailVerifiedAt
+      ? byGoogleId
+      : await prisma.user.update({
+          where: { id: byGoogleId.id },
+          data: { emailVerifiedAt: new Date() },
+        })
+
+    return { user: toPublicUser(user), tokens: await createSession(user) }
+  }
+
+  const byEmail = await prisma.user.findUnique({ where: { email: profile.email } })
+
+  if (byEmail) {
+    if (byEmail.googleId && byEmail.googleId !== profile.googleId) {
+      throw new ConflictError(
+        'This email is linked to a different Google account.',
+        'GOOGLE_ACCOUNT_MISMATCH',
+      )
+    }
+
+    const user = await prisma.user.update({
+      where: { id: byEmail.id },
+      data: {
+        googleId: profile.googleId,
+        emailVerifiedAt: byEmail.emailVerifiedAt ?? new Date(),
+      },
+    })
+
+    return { user: toPublicUser(user), tokens: await createSession(user) }
+  }
+
+  const user = await prisma.user.create({
+    data: {
+      name: profile.name,
+      email: profile.email,
+      googleId: profile.googleId,
+      emailVerifiedAt: new Date(),
+    },
+  })
+
+  return { user: toPublicUser(user), tokens: await createSession(user) }
+}
+
 async function revokeAllSessions(userId: string): Promise<void> {
   await prisma.refreshToken.updateMany({
     where: { userId, revokedAt: null },
@@ -260,4 +324,16 @@ export async function signOut(refreshToken: string | undefined): Promise<void> {
 export async function findUserById(userId: string): Promise<PublicUser | null> {
   const user = await prisma.user.findUnique({ where: { id: userId } })
   return user ? toPublicUser(user) : null
+}
+
+export async function deleteAccount(user: PublicUser, input: DeleteAccountInput): Promise<void> {
+  if (user.email !== input.email) {
+    throw new BadRequestError(
+      'Type the email address for this account to confirm.',
+      'EMAIL_MISMATCH',
+    )
+  }
+
+  // Every user-owned row cascades from the user, so this also revokes all sessions.
+  await prisma.user.delete({ where: { id: user.id } })
 }

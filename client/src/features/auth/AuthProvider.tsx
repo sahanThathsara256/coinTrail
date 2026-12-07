@@ -1,9 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, type ReactNode } from 'react'
-import type { SignInInput, SignUpInput, User } from '../../api/generated'
+import type { DeleteAccountInput, SignInInput, SignUpInput, User } from '../../api/generated'
 import { ApiError } from '../../shared/api'
 import {
+  deleteAccount as deleteAccountRequest,
   getSession,
+  googleSignIn as googleSignInRequest,
   signIn as signInRequest,
   signOut as signOutRequest,
   signUp as signUpRequest,
@@ -54,6 +56,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return response.data.message
   }, [])
 
+  const signInWithGoogle = useCallback(
+    async (credential: string): Promise<User> => {
+      const response = await googleSignInRequest({ credential })
+      await queryClient.cancelQueries({ queryKey: sessionQueryKey })
+      queryClient.setQueryData(sessionQueryKey, response.data.user)
+      return response.data.user
+    },
+    [queryClient],
+  )
+
   const signOut = useCallback(async (): Promise<void> => {
     // Clear the local session first so the UI leaves the signed-in state immediately.
     queryClient.setQueryData(sessionQueryKey, null)
@@ -68,15 +80,35 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [queryClient])
 
+  const deleteAccount = useCallback(async (input: DeleteAccountInput): Promise<void> => {
+    await deleteAccountRequest(input)
+  }, [])
+
+  const clearSession = useCallback((): void => {
+    queryClient.setQueryData(sessionQueryKey, null)
+  }, [queryClient])
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user: sessionQuery.data ?? null,
       isLoading: sessionQuery.isPending,
       signIn,
+      signInWithGoogle,
       signUp,
       signOut,
+      deleteAccount,
+      clearSession,
     }),
-    [sessionQuery.data, sessionQuery.isPending, signIn, signUp, signOut],
+    [
+      sessionQuery.data,
+      sessionQuery.isPending,
+      signIn,
+      signInWithGoogle,
+      signUp,
+      signOut,
+      deleteAccount,
+      clearSession,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

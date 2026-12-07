@@ -56,7 +56,6 @@ CoinTrail is a responsive web app that helps individuals and young professionals
 - Manage categories (add, edit, and delete custom categories)
 - AI privacy preference: the user can turn all AI features on or off, turn receipt scanning on or off, and turn chat and insights on or off
 - CSV export
-- Two-factor authentication (2FA) using an authenticator app (no email needed)
 
 ### Tracking
 
@@ -177,6 +176,7 @@ CoinTrail is a responsive web app that helps individuals and young professionals
 - Admin dashboard (no admin role)
 - Pricing page
 - Fake reviews, user counts, or testimonials on the landing page
+- Two-factor authentication (2FA) with an authenticator app; planned for after the first version
 
 ## Success Criteria
 

@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs'
 import request from 'supertest'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../../app.js'
 import { prisma } from '../../shared/prisma.js'
 import { hasTestDatabase, resetDatabase } from '../../test/db.js'
@@ -10,6 +10,28 @@ import {
   latestVerificationToken,
   readMailbox,
 } from '../../test/mailbox.js'
+
+const googleVerification = vi.hoisted(() => ({
+  shouldFail: false,
+  payload: {
+    sub: 'google-user-1',
+    email: 'ada@example.com',
+    email_verified: true,
+    name: 'Ada Lovelace',
+  } as Record<string, unknown>,
+}))
+
+vi.mock('google-auth-library', () => ({
+  OAuth2Client: class {
+    async verifyIdToken() {
+      if (googleVerification.shouldFail) {
+        throw new Error('Invalid token signature')
+      }
+
+      return { getPayload: () => googleVerification.payload }
+    }
+  },
+}))
 
 const app = createApp()
 
@@ -57,6 +79,13 @@ describe.skipIf(!hasTestDatabase)('auth API', () => {
   beforeEach(async () => {
     await resetDatabase()
     await clearMailbox()
+    googleVerification.shouldFail = false
+    googleVerification.payload = {
+      sub: 'google-user-1',
+      email: validUser.email,
+      email_verified: true,
+      name: validUser.name,
+    }
   })
 
   it('creates an unverified account and stores a hashed password', async () => {
@@ -112,6 +141,106 @@ describe.skipIf(!hasTestDatabase)('auth API', () => {
     const anonymous = await request(app).get('/api/auth/me')
     expect(anonymous.status).toBe(401)
     expect(anonymous.body.error.code).toBe('UNAUTHENTICATED')
+  })
+
+  it('creates a verified Google account and sets session cookies', async () => {
+    const agent = request.agent(app)
+    const response = await agent
+      .post('/api/auth/google')
+      .send({ credential: 'google-credential-value' })
+
+    expect(response.status).toBe(200)
+    expect(response.body.data.user).toMatchObject({
+      name: validUser.name,
+      email: validUser.email,
+    })
+    expect(response.body.data.user.emailVerifiedAt).toEqual(expect.any(String))
+    expect(cookieValue(response, 'ct_access').length).toBeGreaterThan(20)
+    expect(cookieValue(response, 'ct_refresh').length).toBeGreaterThan(20)
+
+    const user = await prisma.user.findUnique({ where: { email: validUser.email } })
+    expect(user?.googleId).toBe('google-user-1')
+    expect(user?.passwordHash).toBeNull()
+
+    const me = await agent.get('/api/auth/me')
+    expect(me.status).toBe(200)
+    expect(me.body.data.user.email).toBe(validUser.email)
+  })
+
+  it('links Google to an existing verified password account', async () => {
+    const agent = request.agent(app)
+    await signUpAndVerify(agent)
+
+    const response = await request(app)
+      .post('/api/auth/google')
+      .send({ credential: 'google-credential-value' })
+    expect(response.status).toBe(200)
+
+    const user = await prisma.user.findUnique({ where: { email: validUser.email } })
+    expect(user?.googleId).toBe('google-user-1')
+    expect(user?.passwordHash).not.toBeNull()
+
+    const passwordSignIn = await request(app).post('/api/auth/sign-in').send({
+      email: validUser.email,
+      password: validUser.password,
+    })
+    expect(passwordSignIn.status).toBe(200)
+  })
+
+  it('verifies an existing unverified account when Google signs in', async () => {
+    await request(app).post('/api/auth/sign-up').send(validUser)
+
+    const response = await request(app)
+      .post('/api/auth/google')
+      .send({ credential: 'google-credential-value' })
+    expect(response.status).toBe(200)
+
+    const user = await prisma.user.findUnique({ where: { email: validUser.email } })
+    expect(user?.googleId).toBe('google-user-1')
+    expect(user?.emailVerifiedAt).not.toBeNull()
+  })
+
+  it('rejects an invalid Google credential', async () => {
+    googleVerification.shouldFail = true
+
+    const response = await request(app)
+      .post('/api/auth/google')
+      .send({ credential: 'bad-google-credential' })
+
+    expect(response.status).toBe(401)
+    expect(response.body.error.code).toBe('INVALID_GOOGLE_TOKEN')
+    await expect(prisma.user.count()).resolves.toBe(0)
+  })
+
+  it('rejects a Google account whose email is not verified', async () => {
+    googleVerification.payload = {
+      ...googleVerification.payload,
+      email_verified: false,
+    }
+
+    const response = await request(app)
+      .post('/api/auth/google')
+      .send({ credential: 'google-credential-value' })
+
+    expect(response.status).toBe(403)
+    expect(response.body.error.code).toBe('GOOGLE_EMAIL_NOT_VERIFIED')
+    await expect(prisma.user.count()).resolves.toBe(0)
+  })
+
+  it('rejects a different Google account for an already linked email', async () => {
+    await request(app).post('/api/auth/google').send({ credential: 'google-credential-value' })
+
+    googleVerification.payload = {
+      ...googleVerification.payload,
+      sub: 'google-user-2',
+    }
+
+    const response = await request(app)
+      .post('/api/auth/google')
+      .send({ credential: 'google-credential-value' })
+
+    expect(response.status).toBe(409)
+    expect(response.body.error.code).toBe('GOOGLE_ACCOUNT_MISMATCH')
   })
 
   it('normalises the email address for sign-up and sign-in', async () => {
@@ -337,6 +466,65 @@ describe.skipIf(!hasTestDatabase)('auth API', () => {
       .post('/api/auth/refresh')
       .set('Cookie', `ct_refresh=${refreshToken}`)
     expect(reuse.status).toBe(401)
+  })
+
+  it('deletes the account and revokes its sessions', async () => {
+    const agent = request.agent(app)
+    await signUpAndVerify(agent)
+    const signInResponse = await signIn(agent)
+    const accessToken = cookieValue(signInResponse, 'ct_access')
+    const refreshToken = cookieValue(signInResponse, 'ct_refresh')
+
+    const response = await agent.post('/api/auth/delete-account').send({ email: validUser.email })
+
+    expect(response.status).toBe(200)
+    expect(response.body.data.message).toContain('deleted')
+    await expect(prisma.user.findUnique({ where: { email: validUser.email } })).resolves.toBeNull()
+    await expect(prisma.refreshToken.count()).resolves.toBe(0)
+
+    const me = await request(app).get('/api/auth/me').set('Cookie', `ct_access=${accessToken}`)
+    expect(me.status).toBe(401)
+
+    const refresh = await request(app)
+      .post('/api/auth/refresh')
+      .set('Cookie', `ct_refresh=${refreshToken}`)
+    expect(refresh.status).toBe(401)
+  })
+
+  it('deletes a Google-only account without a password', async () => {
+    const agent = request.agent(app)
+    const google = await agent
+      .post('/api/auth/google')
+      .send({ credential: 'google-credential-value' })
+    expect(google.status).toBe(200)
+
+    const response = await agent.post('/api/auth/delete-account').send({ email: validUser.email })
+
+    expect(response.status).toBe(200)
+    await expect(prisma.user.count()).resolves.toBe(0)
+  })
+
+  it('rejects account deletion when the email does not match', async () => {
+    const agent = request.agent(app)
+    await signUpAndVerify(agent)
+    await signIn(agent)
+
+    const response = await agent
+      .post('/api/auth/delete-account')
+      .send({ email: 'someone-else@example.com' })
+
+    expect(response.status).toBe(400)
+    expect(response.body.error.code).toBe('EMAIL_MISMATCH')
+    await expect(prisma.user.count()).resolves.toBe(1)
+  })
+
+  it('requires a session to delete an account', async () => {
+    const response = await request(app)
+      .post('/api/auth/delete-account')
+      .send({ email: validUser.email })
+
+    expect(response.status).toBe(401)
+    expect(response.body.error.code).toBe('UNAUTHENTICATED')
   })
 
   it('validates request input with Zod', async () => {

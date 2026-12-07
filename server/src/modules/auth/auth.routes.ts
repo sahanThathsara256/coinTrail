@@ -6,7 +6,9 @@ import { authRateLimiter } from '../../shared/rate-limit.js'
 import { REFRESH_COOKIE, clearAuthCookies, setAuthCookies } from './auth.cookies.js'
 import { requireAuth, requireUser } from './auth.middleware.js'
 import {
+  deleteAccountSchema,
   forgotPasswordSchema,
+  googleSignInSchema,
   messageResponseSchema,
   resendVerificationSchema,
   resetPasswordSchema,
@@ -16,11 +18,13 @@ import {
   verifyEmailSchema,
 } from './auth.schema.js'
 import {
+  deleteAccount,
   refreshSession,
   requestPasswordReset,
   resendVerification,
   resetPassword,
   signIn,
+  signInWithGoogle,
   signOut,
   signUp,
   verifyEmail,
@@ -93,6 +97,15 @@ authRouter.post('/sign-in', authRateLimiter, async (req, res) => {
   res.json({ data: { user: result.user } })
 })
 
+authRouter.post('/google', authRateLimiter, async (req, res) => {
+  const input = googleSignInSchema.parse(req.body)
+  const result = await signInWithGoogle(input)
+
+  setAuthCookies(res, result.tokens)
+
+  res.json({ data: { user: result.user } })
+})
+
 authRouter.post('/refresh', async (req, res) => {
   const token: unknown = req.cookies?.[REFRESH_COOKIE]
 
@@ -121,6 +134,14 @@ authRouter.post('/sign-out', async (req, res) => {
 
 authRouter.get('/me', requireAuth, (req, res) => {
   res.json({ data: { user: requireUser(req) } })
+})
+
+authRouter.post('/delete-account', requireAuth, authRateLimiter, async (req, res) => {
+  const input = deleteAccountSchema.parse(req.body)
+  await deleteAccount(requireUser(req), input)
+
+  clearAuthCookies(res)
+  res.json({ data: { message: 'Your account has been deleted.' } })
 })
 
 registry.registerPath({
@@ -201,6 +222,22 @@ registry.registerPath({
 
 registry.registerPath({
   method: 'post',
+  path: '/api/auth/google',
+  tags: ['Auth'],
+  summary: 'Sign in or sign up with a Google ID token',
+  request: { body: jsonBody(googleSignInSchema) },
+  responses: {
+    200: successResponse('Signed in; auth cookies are set', userResponseSchema),
+    400: errorResponse('Validation failed'),
+    401: errorResponse('The Google credential is invalid or expired'),
+    403: errorResponse('Google has not verified the email address'),
+    409: errorResponse('The email is linked to a different Google account'),
+    503: errorResponse('Google sign-in is not configured'),
+  },
+})
+
+registry.registerPath({
+  method: 'post',
   path: '/api/auth/refresh',
   tags: ['Auth'],
   summary: 'Rotate the refresh token and set a new access token',
@@ -231,5 +268,20 @@ registry.registerPath({
   responses: {
     200: successResponse('The signed-in user', userResponseSchema),
     401: errorResponse('Not signed in or the access token expired'),
+  },
+})
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/auth/delete-account',
+  tags: ['Auth'],
+  summary: 'Permanently delete the signed-in account and all of its data',
+  security: [{ cookieAuth: [] }],
+  request: { body: jsonBody(deleteAccountSchema) },
+  responses: {
+    200: successResponse('Account deleted; auth cookies are cleared', messageResponseSchema),
+    400: errorResponse('The confirmation email does not match or validation failed'),
+    401: errorResponse('Not signed in or the access token expired'),
+    429: errorResponse('Too many attempts'),
   },
 })

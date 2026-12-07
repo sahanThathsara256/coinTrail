@@ -15,7 +15,7 @@
 | ORM                  | Prisma                                                                             | Typed database access and migrations                                                                    |
 | Database             | PostgreSQL on Neon                                                                 | All relational data                                                                                     |
 | File storage         | S3-compatible object storage (for example Cloudflare R2)                           | Receipt files and profile photos                                                                        |
-| Auth                 | Own code: JWT in httpOnly cookies, `google-auth-library`, `otplib`, bcrypt/argon2  | Email/password and Google sign-in, authenticator-app 2FA, password hashing                              |
+| Auth                 | Own code: JWT in httpOnly cookies, `google-auth-library`, bcrypt/argon2                 | Email/password and Google sign-in, password hashing                                                      |
 | Email                | Resend (with a custom domain verified in Resend)                                   | Sign-up verification, new-email verification, password reset                                            |
 | AI                   | Backend `ai` module with providers: Google Gemini, Groq, Mistral, OpenRouter (free models) | Tried in this order; the first provider that answers is used                                    |
 | PDF reports          | PDFKit or pdfmake (backend)                                                        | Builds the report PDF for the chosen period                                                             |
@@ -29,7 +29,7 @@
 
 - `client/` — The React single-page app. It owns the landing page, sign-up and sign-in pages, the dashboard, records, budgets, goals, recurring expenses and subscriptions, reports, chat, and settings. It owns the time period selector and keeps the chosen period in the URL. It only talks to the backend API. It never calls an AI provider, the database, or object storage directly.
 - `server/` — The Express API. It owns all business rules, validation, authentication, and every call to the database, object storage, email, and AI providers.
-- `server/src/modules/auth/` — Sign-up, sign-in (email/password and Google), email verification, password reset, 2FA, sessions, and account actions (profile, account settings, delete account). The module list has no separate users module, so account settings also live here.
+- `server/src/modules/auth/` — Sign-up, sign-in (email/password and Google), email verification, password reset, sessions, and account actions (profile, account settings, delete account). The module list has no separate users module, so account settings also live here.
 - `server/src/modules/records/` — Income and expense records, tags and notes, search and filters, the trash bin, and CSV import and export. When a record is created it asks the `ai` module for a category suggestion and runs the duplicate and unusual spending checks.
 - `server/src/modules/categories/` — Predefined and custom categories.
 - `server/src/modules/budgets/` — The shared budget period, per-category and overall budgets, period conversion, and budget alerts.
@@ -56,7 +56,7 @@
 
 ## Auth and Access Model
 
-- Users sign in with email/password or Google. Email/password users must verify their email first; Google users are already verified. 2FA uses an authenticator app (`otplib`).
+- Users sign in with email/password or Google. Email/password users must verify their email first; Google users are already verified.
 - A session is a short-lived JWT access token plus a refresh token, both stored in httpOnly cookies. Because the frontend (Vercel) and the backend (Render) are on different domains, the cookies use `SameSite=None; Secure`, and CORS allows only the frontend origin with credentials.
 - Every record, category, budget, alert, goal, recurring rule, and file belongs to a single user. There is one user role and no admin.
 - Only the owner can read or change a resource. The user's ID always comes from the verified session, never from request input or from AI output.
@@ -158,7 +158,7 @@ Browser
 | Prisma | Typed queries and built-in migrations |
 | Zod schemas generate the Swagger docs | One source of truth; docs cannot drift from the code |
 | JWT in httpOnly cookies (access + refresh) | Safer against XSS than localStorage; works across Vercel and Render with `SameSite=None; Secure` and CORS |
-| Own auth code instead of a hosted auth service | Full control over email verification, 2FA, and data rules |
+| Own auth code instead of a hosted auth service | Full control over email verification and data rules |
 | Recurring due items found when the user opens the app (no scheduler) | A free Render server can sleep, so a scheduled job could miss days; the stored next due date keeps missed items listed |
 | Soft delete with a daily cleanup job | Backs the 30-day trash bin and removes receipt files at the same time |
 | Money in the smallest unit; plain record dates; browser sends `from`/`to` in the user's timezone | Exact totals; "today" and "this month" match what the user sees; no timezone setting is needed |

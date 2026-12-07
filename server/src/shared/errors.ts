@@ -41,3 +41,9 @@ export class ConflictError extends AppError {
     super(409, code, message, details)
   }
 }
+
+export class ServiceUnavailableError extends AppError {
+  constructor(message: string, code = 'SERVICE_UNAVAILABLE', details?: unknown) {
+    super(503, code, message, details)
+  }
+}

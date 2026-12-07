@@ -10,9 +10,10 @@ This is an npm-workspaces monorepo:
 
 ## Status
 
-The public landing page and the email/password authentication slice are implemented: sign up, email
-verification, sign in, password reset, rotating sessions, a route guard, the signed-in landing
-header, and a dashboard placeholder. Google sign-in, 2FA, and account deletion come later.
+The public landing page and the authentication slice are implemented: sign up, email verification,
+sign in, password reset, Google sign-in, account deletion, rotating sessions, a route guard, the
+signed-in landing header, and a dashboard placeholder. Authenticator-app 2FA is deferred until after
+the first version.
 
 ## Requirements
 
@@ -48,7 +49,14 @@ npm run dev
 ```
 
 The client runs at `http://localhost:5173` and proxies `/api` to `http://localhost:4000`. Local
-verification emails are written as JSON files to `server/.dev-mail/`.
+verification and password-reset emails are written as JSON files to `server/.dev-mail/`.
+
+### Google sign-in
+
+Create an OAuth 2.0 Web application client in Google Cloud Console and add
+`http://localhost:5173` (plus the production client origin) as an authorized JavaScript origin.
+Then set `GOOGLE_CLIENT_ID` in `server/.env` and `VITE_GOOGLE_CLIENT_ID` in `client/.env` to the
+same client ID. Leave both empty to hide the Google button.
 
 To run the server tests against a separate schema, set `TEST_DATABASE_URL` in `server/.env` (for
 example with `&schema=cointrail_test`). Without it, the database-backed tests are skipped.

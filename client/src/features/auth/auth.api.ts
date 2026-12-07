@@ -1,7 +1,11 @@
 import type {
+  DeleteAccountInput,
   ForgotPasswordInput,
   GetApiAuthMeResponse,
+  GoogleSignInInput,
+  PostApiAuthDeleteAccountResponse,
   PostApiAuthForgotPasswordResponse,
+  PostApiAuthGoogleResponse,
   PostApiAuthResendVerificationResponse,
   PostApiAuthResetPasswordResponse,
   PostApiAuthSignInResponse,
@@ -22,6 +26,14 @@ export function getSession(signal?: AbortSignal): Promise<GetApiAuthMeResponse> 
 
 export function signIn(input: SignInInput): Promise<PostApiAuthSignInResponse> {
   return apiRequest('/api/auth/sign-in', {
+    method: 'POST',
+    body: input,
+    refreshOnUnauthorized: false,
+  })
+}
+
+export function googleSignIn(input: GoogleSignInInput): Promise<PostApiAuthGoogleResponse> {
+  return apiRequest('/api/auth/google', {
     method: 'POST',
     body: input,
     refreshOnUnauthorized: false,
@@ -77,6 +89,16 @@ export function resetPassword(
 export function signOut(): Promise<PostApiAuthSignOutResponse> {
   return apiRequest('/api/auth/sign-out', {
     method: 'POST',
+    refreshOnUnauthorized: false,
+  })
+}
+
+export function deleteAccount(
+  input: DeleteAccountInput,
+): Promise<PostApiAuthDeleteAccountResponse> {
+  return apiRequest('/api/auth/delete-account', {
+    method: 'POST',
+    body: input,
     refreshOnUnauthorized: false,
   })
 }

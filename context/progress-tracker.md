@@ -4,13 +4,12 @@ Update this file after every meaningful implementation change.
 
 ## Current Phase
 
-- Authentication slice: email/password sign-in and password reset are complete. Next: Google sign-in,
-  2FA, and account deletion.
+- Authentication slice: email/password, password reset, Google sign-in, and account deletion are
+  complete. Next: the dashboard feature units.
 
 ## Current Goal
 
-- Finish the remaining authentication methods (Google sign-in, authenticator-app 2FA, and account
-  deletion), then start the real dashboard screens.
+- Start the real dashboard screens, beginning with records and then budgets and goals.
 
 ## Completed
 
@@ -57,8 +56,9 @@ Update this file after every meaningful implementation change.
   - Client API types generated from `server/openapi.json` with `@hey-api/openapi-ts`.
   - One typed API client with `credentials: 'include'`, `{ data }` unwrapping, `ApiError`, and one
     refresh-and-retry on 401.
-  - TanStack Query `AuthProvider` for session loading, sign in, sign up, and sign out.
-  - Sign-in, sign-up, check-your-inbox, and verify-email pages.
+  - TanStack Query `AuthProvider` for session loading, password and Google sign in, sign up, and
+    sign out.
+  - Sign-in, sign-up, check-your-inbox, verify-email, forgot-password, and reset-password pages.
   - `RequireAuth` route guard and a signed-in dashboard placeholder at `/dashboard`.
   - Vite dev proxy for `/api` and `/openapi.json` to `http://localhost:4000`; `VITE_API_URL` stays
     empty locally and points at the API origin in production.
@@ -73,12 +73,32 @@ Update this file after every meaningful implementation change.
     unverified (the user must still verify before signing in).
   - Client: `/forgot-password` and `/reset-password?token=…` pages, plus a "Forgot password?" link
     on the sign-in page.
+- Google sign-in:
+  - `POST /api/auth/google` accepts the Google Identity Services ID token, verifies it with
+    `google-auth-library` against `GOOGLE_CLIENT_ID`, and sets the same auth cookies as password
+    sign-in.
+  - Users are matched by Google's stable subject (`googleId`). A verified Google email auto-links to
+    an existing email/password account, verifies an unverified account, and keeps the password
+    working. A different Google account for an already linked email is rejected.
+  - New Google users get `passwordHash = null` and an already verified email.
+  - Client: "Continue with Google" button on the sign-in and sign-up pages, rendered with Google's
+    official button and hidden when `VITE_GOOGLE_CLIENT_ID` is empty.
+- Account deletion:
+  - `POST /api/auth/delete-account` requires a session and the account's own email address as
+    confirmation, then permanently deletes the user. Every user-owned row and token cascades, all
+    sessions stop working, and the auth cookies are cleared.
+  - Typing the email (instead of a password) is the confirmation because Google-only accounts have
+    no password.
+  - Client: guarded `/delete-account` page with the permanent-deletion warning and a confirmation
+    field; the dashboard links to it. After deletion the page confirms the result and offers a
+    "Go to sign in" action that drops the cached session.
 - Tests: landing page (including signed-in header), `formatMoney`, typed API client refresh/retry
-  behaviour, client auth flows (including sign-out, forgot password, reset password, and password
-  confirmation), and 20 server tests covering auth, verification, password reset, normalization,
+  behaviour, client auth flows (including sign-out, forgot password, reset password, password
+  confirmation, Google sign-in, and account deletion), and 30 server tests covering auth,
+  verification, password reset, Google sign-in and linking, account deletion, normalization,
   refresh rotation/reuse revocation, sign out, validation, health, 404s, and OpenAPI.
-- Verified: `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm test` (client 20,
-  server 20), and `npm run build` pass.
+- Verified: `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm test` (client 24,
+  server 30), and `npm run build` pass.
 
 ## In Progress
 
@@ -86,7 +106,6 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- Remaining authentication: Google sign-in, authenticator-app 2FA, and delete account.
 - Dashboard feature units: records, budgets and goals, recurring expenses and subscriptions,
   reports, chat, and settings.
 - Connect production infrastructure: Neon `DATABASE_URL`, Resend domain/API key, Render API, and
@@ -120,6 +139,16 @@ Update this file after every meaningful implementation change.
 - Resetting a password keeps existing sessions signed in and leaves `emailVerifiedAt` unchanged, so
   an unverified account must still verify its email before signing in (decided with Sahan on
   2026-12-06).
+- Google sign-in uses Google Identity Services on the client and verifies the returned ID token on
+  the server with `google-auth-library`; there is no client secret or redirect flow.
+- Google identities are stored by their stable `sub` in `users.googleId`. A verified Google email
+  auto-links to an existing account (decided with Sahan on 2026-12-07), and `passwordHash` is
+  nullable so Google-only accounts have no password until they set one.
+- Authenticator-app 2FA is out of scope for the first version (decided with Sahan on 2026-12-07)
+  and is listed under Out of Scope in `project-overview.md`.
+- Account deletion is permanent and immediate rather than a 30-day trash item. Confirmation is the
+  account's email address, not the password, so Google-only accounts can delete themselves; deleting
+  the user cascades to every user-owned row.
 - Local development runs Prisma 7's `prisma dev` (PGlite over TCP) instead of Docker. Tests use a
   separate `cointrail_test` schema selected through `TEST_DATABASE_URL`.
 - Client API types are generated from the server's OpenAPI document; no hand-written duplicate
@@ -140,3 +169,7 @@ Update this file after every meaningful implementation change.
 - Windows is case-insensitive: do not keep `Money.tsx` and `money.ts` in the same folder. The money
   helper is `format-money.ts`.
 - Imports use the `@fontsource/.../latin-*.css` files to avoid shipping every font subset.
+- Google sign-in needs a matching `GOOGLE_CLIENT_ID` (server) and `VITE_GOOGLE_CLIENT_ID` (client)
+  plus the client origins in the Google Cloud OAuth client; the button stays hidden while unset.
+- `prisma migrate dev` cannot create a shadow database against the local `prisma dev` server, so add
+  the migration SQL by hand and apply it with `prisma migrate deploy`.
