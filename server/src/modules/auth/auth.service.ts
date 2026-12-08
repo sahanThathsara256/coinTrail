@@ -12,19 +12,29 @@ import { logger } from '../../shared/logger.js'
 import { prisma } from '../../shared/prisma.js'
 import type { AuthTokens } from './auth.cookies.js'
 import { verifyGoogleCredential } from './auth.google.js'
-import { sendPasswordResetEmail, sendVerificationEmail } from './auth.mailer.js'
+import {
+  sendEmailChangeEmail,
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} from './auth.mailer.js'
 import type {
+  ChangePasswordInput,
+  ConfirmEmailChangeInput,
+  CurrencyInput,
   DeleteAccountInput,
   GoogleSignInInput,
   PublicUser,
+  RequestEmailChangeInput,
   ResetPasswordInput,
   SignInInput,
   SignUpInput,
+  UpdateSettingsInput,
 } from './auth.schema.js'
 import { signAccessToken } from './auth.tokens.js'
 
 const VERIFICATION_FAILED = 'This verification link is invalid or has expired.'
 const RESET_FAILED = 'This reset link is invalid or has expired.'
+const EMAIL_CHANGE_FAILED = 'This email change link is invalid or has expired.'
 
 let dummyPasswordHash: string | undefined
 
@@ -46,6 +56,14 @@ export function toPublicUser(user: User): PublicUser {
     id: user.id,
     name: user.name,
     email: user.email,
+    currency: user.currency,
+    currencyChosenAt: user.currencyChosenAt?.toISOString() ?? null,
+    themePreference: user.themePreference,
+    aiEnabled: user.aiEnabled,
+    receiptScanningEnabled: user.receiptScanningEnabled,
+    chatInsightsEnabled: user.chatInsightsEnabled,
+    budgetAlertPreference: user.budgetAlertPreference,
+    hasPassword: Boolean(user.passwordHash),
     emailVerifiedAt: user.emailVerifiedAt?.toISOString() ?? null,
     createdAt: user.createdAt.toISOString(),
   }
@@ -324,6 +342,139 @@ export async function signOut(refreshToken: string | undefined): Promise<void> {
 export async function findUserById(userId: string): Promise<PublicUser | null> {
   const user = await prisma.user.findUnique({ where: { id: userId } })
   return user ? toPublicUser(user) : null
+}
+
+async function verifyCurrentPassword(userId: string, password: string): Promise<void> {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } })
+
+  if (!user.passwordHash) {
+    return
+  }
+
+  if (!password) {
+    throw new BadRequestError(
+      'Enter your current password to continue.',
+      'CURRENT_PASSWORD_REQUIRED',
+    )
+  }
+
+  const matches = await bcrypt.compare(password, user.passwordHash)
+
+  if (!matches) {
+    throw new BadRequestError('Your current password is incorrect.', 'INVALID_PASSWORD')
+  }
+}
+
+export async function updateSettings(
+  userId: string,
+  input: UpdateSettingsInput,
+): Promise<PublicUser> {
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: input,
+  })
+
+  return toPublicUser(user)
+}
+
+export async function chooseCurrency(userId: string, input: CurrencyInput): Promise<PublicUser> {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } })
+
+  if (user.currencyChosenAt) {
+    throw new ConflictError(
+      'Your currency is already set and cannot be changed.',
+      'CURRENCY_ALREADY_SET',
+    )
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: userId },
+    data: { currency: input.currency, currencyChosenAt: new Date() },
+  })
+
+  return toPublicUser(updated)
+}
+
+export async function changePassword(userId: string, input: ChangePasswordInput): Promise<void> {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } })
+
+  if (user.passwordHash) {
+    await verifyCurrentPassword(userId, input.currentPassword ?? '')
+  }
+
+  const passwordHash = await bcrypt.hash(input.newPassword, config.bcryptRounds)
+  await prisma.user.update({ where: { id: userId }, data: { passwordHash } })
+}
+
+export async function requestEmailChange(
+  userId: string,
+  input: RequestEmailChangeInput,
+): Promise<void> {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } })
+
+  if (user.email === input.newEmail) {
+    throw new BadRequestError('Enter a different email address.', 'EMAIL_UNCHANGED')
+  }
+
+  await verifyCurrentPassword(userId, input.currentPassword ?? '')
+
+  const existing = await prisma.user.findUnique({ where: { email: input.newEmail } })
+
+  if (existing) {
+    throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE')
+  }
+
+  const token = newToken()
+  const expiresAt = new Date(Date.now() + config.emailChangeTokenTtlMs)
+
+  await prisma.$transaction([
+    prisma.emailChangeToken.deleteMany({ where: { userId } }),
+    prisma.emailChangeToken.create({
+      data: {
+        userId,
+        newEmail: input.newEmail,
+        tokenHash: hashToken(token),
+        expiresAt,
+      },
+    }),
+  ])
+
+  try {
+    await sendEmailChangeEmail({ to: input.newEmail, name: user.name, token })
+  } catch (error) {
+    logger.error({ err: error, userId }, 'Could not send the email change verification email')
+  }
+}
+
+export async function confirmEmailChange(input: ConfirmEmailChangeInput): Promise<PublicUser> {
+  const record = await prisma.emailChangeToken.findUnique({
+    where: { tokenHash: hashToken(input.token) },
+  })
+
+  if (!record) {
+    throw new BadRequestError(EMAIL_CHANGE_FAILED, 'INVALID_EMAIL_CHANGE_TOKEN')
+  }
+
+  if (record.expiresAt.getTime() <= Date.now()) {
+    await prisma.emailChangeToken.delete({ where: { id: record.id } })
+    throw new BadRequestError(EMAIL_CHANGE_FAILED, 'INVALID_EMAIL_CHANGE_TOKEN')
+  }
+
+  const existing = await prisma.user.findUnique({ where: { email: record.newEmail } })
+
+  if (existing && existing.id !== record.userId) {
+    await prisma.emailChangeToken.delete({ where: { id: record.id } })
+    throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE')
+  }
+
+  const user = await prisma.user.update({
+    where: { id: record.userId },
+    data: { email: record.newEmail, emailVerifiedAt: new Date() },
+  })
+
+  await prisma.emailChangeToken.deleteMany({ where: { userId: record.userId } })
+
+  return toPublicUser(user)
 }
 
 export async function deleteAccount(user: PublicUser, input: DeleteAccountInput): Promise<void> {

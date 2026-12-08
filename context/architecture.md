@@ -112,8 +112,8 @@ All AI features go through one `ai` module in `server/`.
 ## Recurring Expenses and Subscriptions
 
 - A recurring rule stores its frequency (weekly, monthly, or yearly) and its next due date. There is no scheduler.
-- When the user opens the app, the backend returns the rules that are due now. The user confirms each one, and only then does the backend create the expense and move the rule's next due date forward. Because the due date is stored on the rule, a date missed while the user was away is still listed.
-- The subscription tracker is a view of the recurring rules that are marked as a subscription. It shows the total monthly cost (weekly and yearly amounts are shown as a monthly cost).
+- When the user opens the app, the backend returns the rules that are due now (next due date on or before today). The user confirms or skips each one. Confirm creates the expense dated the stored due date and records nothing for the other missed periods; skip records nothing. Either action moves the next due date to the first occurrence after today, counting intervals from the stored date so a clamped month end does not drift.
+- The subscription tracker is a view of the recurring rules that are marked as a subscription. It shows the total monthly cost: weekly is `amount × 52 ÷ 12` and yearly is `amount ÷ 12`, rounded to the nearest minor unit.
 
 ## Security and Privacy
 

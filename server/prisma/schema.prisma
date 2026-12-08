@@ -13,13 +13,29 @@ model User {
   email           String    @unique
   passwordHash    String?
   googleId        String?   @unique
+  currency        String    @default("USD")
+  currencyChosenAt DateTime?
+  themePreference ThemePreference @default(SYSTEM)
+  aiEnabled       Boolean   @default(true)
+  receiptScanningEnabled Boolean @default(true)
+  chatInsightsEnabled    Boolean @default(true)
+  budgetPeriod    BudgetPeriod          @default(MONTHLY)
+  budgetAlertPreference BudgetAlertPreference @default(BOTH)
   emailVerifiedAt DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
+  emailChangeTokens       EmailChangeToken[]
   refreshTokens           RefreshToken[]
+  categories              Category[]
+  records                 Record[]
+  budgets                 Budget[]
+  budgetAlerts            BudgetAlert[]
+  goals                   Goal[]
+  recurringRules          RecurringRule[]
+  aiUsage                 AiUsage[]
 
   @@map("users")
 }
@@ -62,4 +78,181 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+model EmailChangeToken {
+  id        String   @id @default(cuid())
+  userId    String
+  newEmail  String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_change_tokens")
+}
+
+enum RecordType {
+  EXPENSE
+  INCOME
+}
+
+enum RecurringFrequency {
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum BudgetPeriod {
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum BudgetScope {
+  OVERALL
+  CATEGORY
+}
+
+enum BudgetAlertLevel {
+  EIGHTY
+  HUNDRED
+}
+
+enum BudgetAlertPreference {
+  BOTH
+  EIGHTY
+  HUNDRED
+}
+
+enum ThemePreference {
+  SYSTEM
+  LIGHT
+  DARK
+}
+
+model Category {
+  id           String     @id @default(cuid())
+  userId       String
+  name         String
+  type         RecordType
+  isPredefined Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  records        Record[]
+  budgets        Budget[]
+  recurringRules RecurringRule[]
+
+  @@unique([userId, type, name])
+  @@index([userId])
+  @@map("categories")
+}
+
+model Record {
+  id          String     @id @default(cuid())
+  userId      String
+  categoryId  String
+  type        RecordType
+  title       String
+  description String?
+  notes       String?
+  tags        String[]   @default([])
+  amount      Int
+  date        DateTime   @db.Date
+  deletedAt   DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([userId, date])
+  @@index([userId, deletedAt])
+  @@map("records")
+}
+
+model Budget {
+  id         String      @id @default(cuid())
+  userId     String
+  scope      BudgetScope
+  categoryId String?
+  amount     Int
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category?     @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  alerts   BudgetAlert[]
+
+  @@unique([userId, categoryId])
+  @@index([userId])
+  @@map("budgets")
+}
+
+model BudgetAlert {
+  id          String            @id @default(cuid())
+  userId      String
+  budgetId    String
+  level       BudgetAlertLevel
+  periodStart DateTime          @db.Date
+  isRead      Boolean           @default(false)
+  createdAt   DateTime          @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  budget Budget @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+
+  @@unique([budgetId, level, periodStart])
+  @@index([userId, isRead])
+  @@map("budget_alerts")
+}
+
+model Goal {
+  id           String    @id @default(cuid())
+  userId       String
+  name         String
+  targetAmount Int
+  savedAmount  Int       @default(0)
+  targetDate   DateTime? @db.Date
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("goals")
+}
+
+model RecurringRule {
+  id             String             @id @default(cuid())
+  userId         String
+  categoryId     String
+  title          String
+  amount         Int
+  frequency      RecurringFrequency
+  nextDueDate    DateTime           @db.Date
+  isSubscription Boolean            @default(false)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([userId, nextDueDate])
+  @@map("recurring_rules")
+}
+
+model AiUsage {
+  id        String   @id @default(cuid())
+  userId    String
+  day       DateTime @db.Date
+  count     Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+  @@map("ai_usage")
 }

@@ -28,14 +28,14 @@ const queryClient = new QueryClient({
 
 createRoot(rootElement).render(
   <StrictMode>
-    <AppThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
-          <AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AuthProvider>
+          <AppThemeProvider>
             <App />
-          </AuthProvider>
-        </BrowserRouter>
-      </QueryClientProvider>
-    </AppThemeProvider>
+          </AppThemeProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </QueryClientProvider>
   </StrictMode>,
 )

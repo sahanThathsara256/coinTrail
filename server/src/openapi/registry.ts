@@ -1,8 +1,18 @@
 import { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi'
+import type { ZodMediaTypeObject } from '@asteasolutions/zod-to-openapi'
 import type { ZodType } from 'zod'
 import { z } from './zod.js'
 
 export const registry = new OpenAPIRegistry()
+
+export function jsonBody(schema: ZodMediaTypeObject['schema']) {
+  return {
+    required: true,
+    content: {
+      'application/json': { schema },
+    },
+  }
+}
 
 registry.registerComponent('securitySchemes', 'cookieAuth', {
   type: 'apiKey',

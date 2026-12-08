@@ -84,6 +84,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await deleteAccountRequest(input)
   }, [])
 
+  const applyUser = useCallback(
+    (user: User): void => {
+      queryClient.setQueryData(sessionQueryKey, user)
+    },
+    [queryClient],
+  )
+
   const clearSession = useCallback((): void => {
     queryClient.setQueryData(sessionQueryKey, null)
   }, [queryClient])
@@ -97,6 +104,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       signUp,
       signOut,
       deleteAccount,
+      applyUser,
       clearSession,
     }),
     [
@@ -107,6 +115,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       signUp,
       signOut,
       deleteAccount,
+      applyUser,
       clearSession,
     ],
   )

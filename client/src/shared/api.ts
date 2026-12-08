@@ -88,3 +88,27 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   // The generated response types describe this endpoint's JSON body; fetch is untyped.
   return body as T
 }
+
+/** Downloads a binary response (for example a PDF) with the same 401 refresh-and-retry rule. */
+export async function apiDownload(
+  path: string,
+  options: { refreshOnUnauthorized?: boolean } = {},
+): Promise<Blob> {
+  const response = await fetch(`${apiBaseUrl}${path}`, {
+    credentials: 'include',
+  })
+
+  if (response.status === 401 && options.refreshOnUnauthorized !== false) {
+    const refreshed = await refreshSessionOnce()
+    if (refreshed) {
+      return apiDownload(path, { refreshOnUnauthorized: false })
+    }
+  }
+
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => null)
+    throw new ApiError(response.status, parseError(body))
+  }
+
+  return response.blob()
+}

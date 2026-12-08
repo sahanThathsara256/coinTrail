@@ -4,12 +4,15 @@ Update this file after every meaningful implementation change.
 
 ## Current Phase
 
-- Authentication slice: email/password, password reset, Google sign-in, and account deletion are
-  complete. Next: the dashboard feature units.
+- Authentication, records, budgets (including alerts), savings goals, recurring expenses and
+  subscriptions, reports (including the time period and dashboard charts), settings, and chat are
+  complete. CSV import and export is deferred by decision. Next: the remaining AI features around
+  records (auto-categorize, natural language entry, insights, receipt scanning, unusual and
+  duplicate detection).
 
 ## Current Goal
 
-- Start the real dashboard screens, beginning with records and then budgets and goals.
+- Build the remaining AI feature units on top of the `ai` gateway.
 
 ## Completed
 
@@ -92,13 +95,132 @@ Update this file after every meaningful implementation change.
   - Client: guarded `/delete-account` page with the permanent-deletion warning and a confirmation
     field; the dashboard links to it. After deletion the page confirms the result and offers a
     "Go to sign in" action that drops the cached session.
-- Tests: landing page (including signed-in header), `formatMoney`, typed API client refresh/retry
-  behaviour, client auth flows (including sign-out, forgot password, reset password, password
-  confirmation, Google sign-in, and account deletion), and 30 server tests covering auth,
-  verification, password reset, Google sign-in and linking, account deletion, normalization,
-  refresh rotation/reuse revocation, sign out, validation, health, 404s, and OpenAPI.
-- Verified: `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm test` (client 24,
-  server 30), and `npm run build` pass.
+- Tests: landing page (including signed-in header), `formatMoney`, the time-period presets and custom
+  ranges, report trend bucketing, typed API client refresh/retry behaviour, client auth flows
+  (including sign-out, forgot password, reset password, password confirmation, Google sign-in, and
+  account deletion), settings pages (currency once, theme, alert levels, AI toggles, custom
+  categories), and chat pages (history, busy state, disabled state), plus 95 server tests covering
+  auth, verification, password reset, email change, Google sign-in and linking, account deletion,
+  settings and currency, records, categories, the trash cleanup, budgets, budget periods and
+  alerts, goals, recurring rules, due dates and subscription totals, reports, totals, comparisons
+  and PDF export, chat with mocked providers, normalization, refresh rotation/reuse revocation,
+  sign out, validation, health, 404s, and OpenAPI.
+- Verified: `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm test` (client 45,
+  server 95), and `npm run build` pass.
+- Records and categories:
+  - Prisma `Record` and `Category` models, the `RecordType` enum (`EXPENSE`, `INCOME`), and the
+    `20261208090000_add_records` migration. Records keep money in whole minor units and dates as
+    plain dates, and use `deletedAt` for the trash.
+  - `GET /api/categories` returns the user's categories. Every user owns a copy of the 15
+    predefined categories, seeded lazily and idempotently; names are unique per user and type.
+  - `GET /api/records` lists the user's active records with date, type, category, text, tag, amount,
+    and trash filters. `POST /api/records` creates a record, `PATCH /api/records/{id}` edits it,
+    `DELETE /api/records/{id}` moves it to the trash, and `POST /api/records/{id}/restore` restores
+    it.
+  - A record's type must match its category's type, and the category must belong to the same user.
+    Another user's category or record is never accepted.
+  - The cleanup job runs on server startup and once a day, permanently removing records that have
+    been in the trash for 30 days.
+  - Client: shared `AppShell` (sidebar on desktop, bottom navigation on phones), a `/records` page
+    with a desktop table and phone cards, search and filters, an add/edit dialog with an amount input
+    converted to minor units, delete with undo, and a trash view with restore.
+  - `User.currency` was added (default `USD`) so record amounts and the `Money` component have a
+    currency; the one-time currency choice belongs to Settings.
+- Budgets and alerts:
+  - Prisma `Budget` and `BudgetAlert` models plus the `BudgetPeriod`, `BudgetScope`,
+    `BudgetAlertLevel`, and `BudgetAlertPreference` enums, and the
+    `20261208120000_add_budgets` migration. `User.budgetPeriod` stores the shared period and
+    `User.budgetAlertPreference` stores the alert levels (default both).
+  - `GET /api/budgets` returns the current period boundaries and every budget with `spent`,
+    `remaining`, and `percent`. `PUT /api/budgets/period` converts all budget amounts with the exact
+    days of the current week, month, or year. `PUT`/`DELETE /api/budgets/overall` and
+    `PUT`/`DELETE /api/budgets/categories/{categoryId}` manage the two budget types.
+  - Budgets are spending-only: category budgets must use an expense category. One overall budget and
+    one budget per category are enforced, and every budget is user-scoped.
+  - Alerts are stored once per budget, level, and period start. Records are evaluated after create,
+    edit, and restore, and budgets after a change. `GET /api/alerts` returns the recent alerts and
+    the unread count; `POST /api/alerts/{id}/read` and `POST /api/alerts/read-all` update read state.
+  - Client: `/budgets` page with a weekly/monthly/yearly selector, overall and category progress,
+    amount dialogs, and an alerts bell in the shared app shell showing unread counts.
+- Goals:
+  - Prisma `Goal` model and the `20261208140000_add_goals` migration. A goal stores a name, target
+    amount, saved amount, and optional target date, all in the user's currency (minor units).
+  - `GET`/`POST /api/goals` and `PATCH`/`DELETE /api/goals/{id}` list, create, edit, and delete goals
+    with computed `remaining` and `percent`; every query is user-scoped.
+  - Client: `/goals` page with goal cards, progress bars, add/edit dialog, and delete.
+- Recurring expenses and subscriptions:
+  - Prisma `RecurringRule` model, the `RecurringFrequency` enum (`WEEKLY`, `MONTHLY`, `YEARLY`), and
+    the `20261208160000_add_recurring_rules` migration. A rule stores a title, amount, expense
+    category, frequency, next due date, and subscription flag.
+  - `GET /api/recurring?today=…` lists the rules with `isDue`, each rule's exact `monthlyAmount`, the
+    due count, and the subscription monthly total. `POST /api/recurring`,
+    `PATCH`/`DELETE /api/recurring/{id}` create, edit, and delete rules; every query is user-scoped.
+  - `POST /api/recurring/{id}/confirm` creates one expense dated the stored due date, and
+    `POST /api/recurring/{id}/skip` advances without creating a record. Both move the next due date
+    to the first occurrence after today, counting from the stored date, so missed periods are not
+    prompted one by one and clamped month ends do not drift.
+  - The subscription tracker converts weekly amounts with `amount × 52 ÷ 12` and yearly amounts with
+    `amount ÷ 12`, rounded to the nearest minor unit.
+  - Client: `/recurring` page with the subscription monthly total, the rule list, due badges,
+    confirm/skip actions, and an add/edit dialog. A due dialog appears in the app shell on launch
+    (except on the recurring page) so due items are confirmed when the app is opened.
+- Reports and the shared time period:
+  - `server/src/modules/reports/` exposes `GET /api/reports?from=…&to=…` with totals (income,
+    expenses, net, record count), expense spending by category with percentages, daily
+    income/expense totals, and a comparison with the immediately preceding period of the same
+    length (current, previous, change, percent change).
+  - Without `from`/`to`, the report covers the user's full data range and skips the comparison. A
+    partial range is rejected with `INVALID_REPORT_RANGE`, and all queries are user-scoped.
+  - `GET /api/reports/pdf` renders the same report with PDFKit in the user's currency, named
+    `cointrail-report-<end date>.pdf`.
+  - Client: `useTimePeriod` keeps the chosen preset (Today, Last 7 days, This week, This month,
+    Last month, This year, All time, or a custom range) in the URL so it survives navigation and
+    refresh. The app shell shows the selector on Dashboard, Records, Reports, and Chat.
+  - Client: `/reports` shows totals, the previous-period comparison, spending by category, income
+    vs expenses, a trend chart bucketed by day/week/month, and a spending calendar, plus a
+    Download PDF action. The records list also uses the chosen period and shows "No records in
+    this period" when it is empty. Budgets keep their own budget period.
+  - Client: the dashboard shows the period totals, spending by category, income vs expenses,
+    spending trend, and budget progress, with links to reports, budgets, records, goals, and
+    recurring. It handles loading, error, and "No records in this period" states.
+- Settings and account management:
+  - Prisma `ThemePreference` enum and `User.currencyChosenAt`, `themePreference`, `aiEnabled`,
+    `receiptScanningEnabled`, `chatInsightsEnabled`, plus the `EmailChangeToken` model and the
+    `20261208180000_add_settings` migration.
+  - `PATCH /api/auth/settings` updates the name, theme, and AI privacy toggles;
+    `PUT /api/auth/currency` sets the currency once and returns `CURRENCY_ALREADY_SET` afterwards;
+    `POST /api/auth/change-password` verifies the current password when one exists;
+    `POST /api/auth/email-change` emails a token and `POST /api/auth/email-change/confirm` switches
+    the address. Email-change tokens are random, SHA-256 hashed, single-use, and expire after 1 hour.
+  - `POST`/`PATCH`/`DELETE /api/categories` add, rename, and delete custom categories; predefined
+    categories stay read-only, duplicate names per type are rejected, and a category still used by
+    records or recurring rules cannot be deleted.
+  - Client: guarded `/settings` page with profile and email change, password, one-time currency,
+    theme, budget alert levels, custom category management, AI privacy toggles with the privacy
+    notice, a deferred CSV export note, and a link to account deletion. The app shell links to
+    Settings from the sidebar and a top-bar icon. The theme provider follows the saved preference.
+  - Client: `/verify-email-change?token=…` page confirms the new address and refreshes the cached
+    session; the shared theme provider now sits inside `AuthProvider` so it can read the preference.
+- AI gateway and chat:
+  - `server/src/modules/ai/` implements the gateway: provider adapters for Google Gemini, Groq,
+    Mistral, and OpenRouter tried in that order, an answer shape check, and one response protocol
+    (JSON `{"tool": …}` or `{"answer": …}`) that works across every provider.
+  - Chat exposes exactly four fixed, user-scoped tools: spending by category, income vs expense
+    totals, top N expenses, and search/list records (text, tag, category, amount, dates). The
+    signed-in user's ID is added by the tool code; arguments can never widen the scope, and tool
+    failures are returned to the model as an error message instead of failing the request.
+  - The AI prompt carries only the currency, today's date, the chosen period, and record data in
+    tool results. Names, emails, and API keys never reach a provider, and formatted money strings
+    are included so the model does not do unit math.
+  - Every chat request consumes one per-user daily request (`ai_usage` table, migration
+    `20261208200000_add_ai`); over the limit returns `AI_LIMIT_REACHED`. Requests check
+    `aiEnabled` and `chatInsightsEnabled` first and return `AI_DISABLED` otherwise. When every
+    provider fails or the answer fails the shape check, chat returns 503 `AI_BUSY` with the
+    "AI is busy, try again later" message.
+  - Client: `/chat` page with the message list, welcome suggestions, history sent with each
+    question (last 10 messages), the chosen URL period passed as `from`/`to`, a pending indicator,
+    and the info-coloured busy alert. Chat is reachable from the sidebar, the top bar icon, and the
+    phone "More" menu; the phone bottom navigation now has four main pages plus a "More" item.
 
 ## In Progress
 
@@ -106,10 +228,14 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- Dashboard feature units: records, budgets and goals, recurring expenses and subscriptions,
-  reports, chat, and settings.
+- The remaining AI features: auto-categorize with keyword fallback, natural language record entry,
+  insights, unusual spending and duplicate detection (backend rules plus AI text), and receipt
+  scanning (needs the `files` module and object storage first).
+- CSV import/export for records is deferred; revisit it after the core dashboard features.
 - Connect production infrastructure: Neon `DATABASE_URL`, Resend domain/API key, Render API, and
   Vercel client.
+- Add AI provider keys (`GEMINI_API_KEY` or any of Groq, Mistral, OpenRouter) to `server/.env` so
+  real chat answers replace the "AI is busy" fallback locally.
 
 ## Open Questions
 
@@ -149,6 +275,70 @@ Update this file after every meaningful implementation change.
 - Account deletion is permanent and immediate rather than a 30-day trash item. Confirmation is the
   account's email address, not the password, so Google-only accounts can delete themselves; deleting
   the user cascades to every user-owned row.
+- Categories are user-owned rows. Each user gets a copy of the 15 predefined categories, seeded
+  lazily with `createMany({ skipDuplicates: true })` and a unique `(userId, type, name)` constraint,
+  so category rows stay inside the user-scoping invariant.
+- Records store a positive `amount` in whole minor units plus a `type` (`EXPENSE` or `INCOME`); the
+  sign is derived for display. A record's `type` must match its category's `type`.
+- Record dates are plain dates (`@db.Date`) and cross the API as `YYYY-MM-DD` strings, so a record
+  does not shift when the server or browser timezone changes.
+- The trash is a `deletedAt` timestamp. Restore clears it; a cleanup job started with the API runs at
+  startup and once a day and permanently deletes records that have been in the trash for 30 days.
+- `User.currency` defaults to `USD` for now. The one-time, immutable currency choice is a Settings
+  feature; records always display amounts in the signed-in user's currency.
+- CSV import/export is deferred (decided with Sahan on 2026-12-08). Records ship without it for now;
+  the context files still list it as a Tracking feature, so it remains in `Next Up` rather than
+  being removed from scope.
+- Budgets share one period per user (`User.budgetPeriod`, default `MONTHLY`). Changing it converts
+  every budget amount using the exact number of days in the current week, month, or year and rounds
+  to the nearest minor unit (decided with Sahan on 2026-12-08). Weeks start on Monday.
+- Budgets cover expenses only. A user can keep one overall budget and one budget per expense
+  category; category budgets reject income categories.
+- Budget alerts are rows, not notifications: one row per budget, level (`EIGHTY` or `HUNDRED`), and
+  period start, so the same alert is not recreated within a period. Each alert stores its own read
+  state, and `User.budgetAlertPreference` (default `BOTH`) controls which levels are created.
+- Savings goals progress comes from a manually updated saved amount against the target (decided with
+  Sahan on 2026-12-08); no records or accounts are linked to a goal.
+- Recurring expenses are expense-only rules with no scheduler. Confirming a due rule creates one
+  record dated the stored due date and jumps the next due date to the first occurrence after today;
+  skipping does the same without a record (decided with Sahan on 2026-12-08). The subscription
+  monthly total uses exact calendar math, `amount × 52 ÷ 12` for weekly and `amount ÷ 12` for yearly
+  (decided with Sahan on 2026-12-08).
+- The review period is owned by the URL (`period`, `from`, `to`) and applied to the dashboard,
+  records, reports, and chat; budgets are not affected because they follow the budget period. Weeks
+  start on Monday. Reports compare against the immediately preceding period of the same length and
+  skip the comparison for All time (decided with Sahan on 2026-12-08).
+- Reports return money in whole minor units and percentages rounded to one decimal place. The PDF is
+  built with PDFKit on the server so it works for every client and never calls a PDF service.
+- The account currency is chosen once and never converted (decided with Sahan on 2026-12-08).
+  `currencyChosenAt` records the choice; the API rejects later changes instead of silently
+  converting stored amounts.
+- The theme preference is stored on the user (`SYSTEM`, `LIGHT`, or `DARK`) and applied by a theme
+  provider inside the auth provider. `SYSTEM` follows the device.
+- Changing an email requires the current password when the account has one, sends a single-use token
+  to the new address, and keeps the current address active until confirmation. The signed-in
+  session survives because access tokens identify the user, not the email.
+- AI privacy switches are stored independently. Turning AI off leaves the receipt and chat
+  preferences intact so re-enabling AI restores the previous choice.
+- A profile photo is deferred until file storage is connected (decided with Sahan on 2026-12-08);
+  the profile section documents this instead of shipping a broken upload.
+- The AI gateway uses one JSON reply protocol (`{"tool": …}` or `{"answer": …}`) instead of
+  provider-native function calling, so the same gateway, prompt, and tool layer work for Gemini,
+  Groq, Mistral, and OpenRouter. The reply is checked with Zod; anything that does not parse counts
+  as a provider failure and the next provider is tried.
+- Chat tools receive their dates from the AI or fall back to the URL's chosen period, and every
+  tool adds the signed-in user's ID itself (invariant 1). Tool errors are handed back to the model
+  as text so one bad argument does not end the conversation.
+- AI usage is counted per user per UTC day in the `ai_usage` table, so limits survive restarts and
+  protect free provider quotas. The first request over the limit returns `AI_LIMIT_REACHED`.
+- When no AI provider is configured or every provider fails, chat answers with 503 `AI_BUSY` and
+  the "AI is busy, try again later" message; the rest of the app keeps working.
+- The phone bottom navigation keeps four main pages (Dashboard, Records, Budgets, Goals) plus a
+  "More" menu for Recurring, Reports, Chat, and Settings, matching the layout pattern in
+  `ui-context.md`; Settings is also always reachable from the top bar.
+- The overall budget is a single row with a null `categoryId`. Because `@@unique([userId,
+  categoryId])` treats nulls as distinct, a partial unique index (`budgets_user_overall_key`) enforces
+  one overall budget per user.
 - Local development runs Prisma 7's `prisma dev` (PGlite over TCP) instead of Docker. Tests use a
   separate `cointrail_test` schema selected through `TEST_DATABASE_URL`.
 - Client API types are generated from the server's OpenAPI document; no hand-written duplicate
@@ -173,3 +363,8 @@ Update this file after every meaningful implementation change.
   plus the client origins in the Google Cloud OAuth client; the button stays hidden while unset.
 - `prisma migrate dev` cannot create a shadow database against the local `prisma dev` server, so add
   the migration SQL by hand and apply it with `prisma migrate deploy`.
+- No AI provider key is set locally, so real chat answers wait for `GEMINI_API_KEY` (or one of
+  Groq, Mistral, OpenRouter) in `server/.env`; until then `/chat` shows the "AI is busy" message by
+  design. Server chat tests mock the provider module, so they run without keys.
+- The OpenAPI generator script imports every router (`server/src/openapi/write-document.ts`); a new
+  module must be added there or its routes stay out of `openapi.json` and the client types.

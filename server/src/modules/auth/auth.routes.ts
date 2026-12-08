@@ -1,25 +1,33 @@
 import { Router } from 'express'
-import type { ZodMediaTypeObject } from '@asteasolutions/zod-to-openapi'
-import { errorResponse, registry, successResponse } from '../../openapi/registry.js'
+import { errorResponse, jsonBody, registry, successResponse } from '../../openapi/registry.js'
 import { UnauthorizedError } from '../../shared/errors.js'
 import { authRateLimiter } from '../../shared/rate-limit.js'
 import { REFRESH_COOKIE, clearAuthCookies, setAuthCookies } from './auth.cookies.js'
 import { requireAuth, requireUser } from './auth.middleware.js'
 import {
+  changePasswordSchema,
+  confirmEmailChangeSchema,
+  currencyInputSchema,
   deleteAccountSchema,
   forgotPasswordSchema,
   googleSignInSchema,
   messageResponseSchema,
+  requestEmailChangeSchema,
   resendVerificationSchema,
   resetPasswordSchema,
   signInSchema,
   signUpSchema,
+  updateSettingsSchema,
   userResponseSchema,
   verifyEmailSchema,
 } from './auth.schema.js'
 import {
+  changePassword,
+  chooseCurrency,
+  confirmEmailChange,
   deleteAccount,
   refreshSession,
+  requestEmailChange,
   requestPasswordReset,
   resendVerification,
   resetPassword,
@@ -27,15 +35,9 @@ import {
   signInWithGoogle,
   signOut,
   signUp,
+  updateSettings,
   verifyEmail,
 } from './auth.service.js'
-
-const jsonBody = (schema: ZodMediaTypeObject['schema']) => ({
-  required: true,
-  content: {
-    'application/json': { schema },
-  },
-})
 
 export const authRouter = Router()
 
@@ -134,6 +136,45 @@ authRouter.post('/sign-out', async (req, res) => {
 
 authRouter.get('/me', requireAuth, (req, res) => {
   res.json({ data: { user: requireUser(req) } })
+})
+
+authRouter.patch('/settings', requireAuth, async (req, res) => {
+  const input = updateSettingsSchema.parse(req.body)
+  const user = await updateSettings(requireUser(req).id, input)
+
+  res.json({ data: { user } })
+})
+
+authRouter.put('/currency', requireAuth, authRateLimiter, async (req, res) => {
+  const input = currencyInputSchema.parse(req.body)
+  const user = await chooseCurrency(requireUser(req).id, input)
+
+  res.json({ data: { user } })
+})
+
+authRouter.post('/change-password', requireAuth, authRateLimiter, async (req, res) => {
+  const input = changePasswordSchema.parse(req.body)
+  await changePassword(requireUser(req).id, input)
+
+  res.json({ data: { message: 'Your password has been changed.' } })
+})
+
+authRouter.post('/email-change', requireAuth, authRateLimiter, async (req, res) => {
+  const input = requestEmailChangeSchema.parse(req.body)
+  await requestEmailChange(requireUser(req).id, input)
+
+  res.json({
+    data: {
+      message: 'Check the new email address for a link to confirm the change.',
+    },
+  })
+})
+
+authRouter.post('/email-change/confirm', async (req, res) => {
+  const input = confirmEmailChangeSchema.parse(req.body)
+  const user = await confirmEmailChange(input)
+
+  res.json({ data: { user } })
 })
 
 authRouter.post('/delete-account', requireAuth, authRateLimiter, async (req, res) => {
@@ -268,6 +309,79 @@ registry.registerPath({
   responses: {
     200: successResponse('The signed-in user', userResponseSchema),
     401: errorResponse('Not signed in or the access token expired'),
+  },
+})
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/auth/settings',
+  tags: ['Auth'],
+  summary: 'Update the profile, theme, and AI privacy preferences',
+  security: [{ cookieAuth: [] }],
+  request: { body: jsonBody(updateSettingsSchema) },
+  responses: {
+    200: successResponse('The updated user', userResponseSchema),
+    400: errorResponse('Validation failed'),
+    401: errorResponse('Not signed in or the access token expired'),
+  },
+})
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/auth/currency',
+  tags: ['Auth'],
+  summary: 'Choose the account currency once',
+  security: [{ cookieAuth: [] }],
+  request: { body: jsonBody(currencyInputSchema) },
+  responses: {
+    200: successResponse('The updated user', userResponseSchema),
+    400: errorResponse('The currency is not supported'),
+    401: errorResponse('Not signed in or the access token expired'),
+    409: errorResponse('The currency has already been chosen'),
+  },
+})
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/auth/change-password',
+  tags: ['Auth'],
+  summary: 'Change the password for the signed-in account',
+  security: [{ cookieAuth: [] }],
+  request: { body: jsonBody(changePasswordSchema) },
+  responses: {
+    200: successResponse('Password changed', messageResponseSchema),
+    400: errorResponse('The current password is missing, incorrect, or validation failed'),
+    401: errorResponse('Not signed in or the access token expired'),
+    429: errorResponse('Too many attempts'),
+  },
+})
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/auth/email-change',
+  tags: ['Auth'],
+  summary: 'Send a verification link to a new email address',
+  security: [{ cookieAuth: [] }],
+  request: { body: jsonBody(requestEmailChangeSchema) },
+  responses: {
+    200: successResponse('Verification email requested', messageResponseSchema),
+    400: errorResponse('The new email is unchanged, the password is wrong, or validation failed'),
+    401: errorResponse('Not signed in or the access token expired'),
+    409: errorResponse('An account with the new email already exists'),
+    429: errorResponse('Too many attempts'),
+  },
+})
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/auth/email-change/confirm',
+  tags: ['Auth'],
+  summary: 'Confirm a new email address with the token from the verification link',
+  request: { body: jsonBody(confirmEmailChangeSchema) },
+  responses: {
+    200: successResponse('Email changed', userResponseSchema),
+    400: errorResponse('The token is invalid or expired'),
+    409: errorResponse('An account with the new email already exists'),
   },
 })
 

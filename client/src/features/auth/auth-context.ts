@@ -9,6 +9,7 @@ export interface AuthContextValue {
   signUp: (input: SignUpInput) => Promise<string>
   signOut: () => Promise<void>
   deleteAccount: (input: DeleteAccountInput) => Promise<void>
+  applyUser: (user: User) => void
   clearSession: () => void
 }
 

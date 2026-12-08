@@ -10,10 +10,23 @@ This is an npm-workspaces monorepo:
 
 ## Status
 
-The public landing page and the authentication slice are implemented: sign up, email verification,
-sign in, password reset, Google sign-in, account deletion, rotating sessions, a route guard, the
-signed-in landing header, and a dashboard placeholder. Authenticator-app 2FA is deferred until after
-the first version.
+The public landing page and the authentication, records, budgets, goals, recurring-expense, and
+reports slices are implemented: sign up, email verification, sign in, password reset, Google
+sign-in, account deletion, rotating sessions, a route guard, the signed-in landing header, and a
+dashboard. Records support categories, search and filters, a 30-day trash, and a daily cleanup job.
+Budgets support a shared weekly/monthly/yearly period with automatic amount conversion, overall and
+per-category progress, and 80%/100% alerts with a read state. Goals track a manual saved amount
+against a target. Recurring expenses repeat weekly, monthly, or yearly, are confirmed or skipped when
+due, and feed a subscription tracker with an exact monthly total. Reports show totals, category
+spending, the spending trend, a comparison with the previous period, and a spending calendar for the
+shared time period, and download as a PDF. The dashboard shows the same period's totals, charts, and
+budget progress. Settings cover the profile, email change, password, one-time currency choice,
+theme, budget alert levels, custom categories, and AI privacy toggles. Chat answers questions about
+the user's own records through four fixed, user-scoped tools behind the AI gateway (Gemini, Groq,
+Mistral, and OpenRouter with failover), and shows "AI is busy, try again later" when no provider can
+answer. The remaining AI features (auto-categorize, natural language entry, insights, receipt
+scanning, unusual and duplicate detection) are next; CSV import and export and authenticator-app 2FA
+are deferred until after the first version.
 
 ## Requirements
 
@@ -61,6 +74,14 @@ same client ID. Leave both empty to hide the Google button.
 To run the server tests against a separate schema, set `TEST_DATABASE_URL` in `server/.env` (for
 example with `&schema=cointrail_test`). Without it, the database-backed tests are skipped.
 
+### AI providers
+
+Chat goes through the server's AI gateway, which tries Google Gemini, Groq, Mistral, and OpenRouter
+in that order. Set at least one of `GEMINI_API_KEY`, `GROQ_API_KEY`, `MISTRAL_API_KEY`, or
+`OPENROUTER_API_KEY` in `server/.env`; leave them all empty to keep the "AI is busy, try again
+later" fallback. Chat answers use only the signed-in user's record data, and each user is limited to
+`AI_DAILY_REQUEST_LIMIT` requests per day.
+
 ## Root scripts
 
 | Script                | What it does                                             |
@@ -85,10 +106,19 @@ example with `&schema=cointrail_test`). Without it, the database-backed tests ar
 client/src/
   api/generated/  Types generated from the server's OpenAPI document
   features/
+    alerts/       Alerts bell, unread badge, and API calls
     auth/         Auth pages, provider, route guard, and API calls
-    dashboard/    Signed-in dashboard placeholder
+    budgets/      Budgets page, budget dialog, and API calls
+    categories/   Category API calls
+    chat/         Chat page, message history, and API calls
+    dashboard/    Signed-in dashboard
+    goals/        Goals page, goal dialog, and API calls
     landing/      Landing page, preview components, and sample data
-  shared/         Typed API client and shared components/helpers
+    records/      Records page, add/edit dialog, and API calls
+    recurring/    Recurring and subscriptions page, due dialog, and API calls
+    reports/      Reports page, charts, calendar, PDF download, and API calls
+    settings/     Settings page sections and API calls
+  shared/         Typed API client, app shell, and shared components/helpers
   theme/          MUI light and dark theme, theme provider
   test/           Vitest setup and test render helpers
 ```
@@ -97,9 +127,16 @@ client/src/
 
 ```text
 server/src/
-  modules/auth/   Auth routes, service, schemas, and tests
-  openapi/        OpenAPI registry and document writer
-  shared/         Config, logger, errors, Prisma client, middleware
+  modules/ai/          AI gateway, providers, chat tools, chat routes, and tests
+  modules/auth/        Auth routes, service, schemas, and tests
+  modules/budgets/     Budget periods, conversion, progress, alerts, and tests
+  modules/categories/  Predefined and custom categories
+  modules/goals/       Savings goals and tests
+  modules/records/     Records, filters, the trash, cleanup job, and tests
+  modules/recurring/   Recurring rules, due dates, subscriptions, and tests
+  modules/reports/     Totals, category and daily data, comparison, PDF, and tests
+  openapi/             OpenAPI registry and document writer
+  shared/              Config, logger, errors, Prisma client, middleware
 server/prisma/    Prisma schema and migrations
 ```
 

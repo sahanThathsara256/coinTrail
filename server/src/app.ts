@@ -4,7 +4,14 @@ import express from 'express'
 import helmet from 'helmet'
 import { pinoHttp } from 'pino-http'
 import swaggerUi from 'swagger-ui-express'
+import { chatRouter } from './modules/ai/ai.routes.js'
 import { authRouter } from './modules/auth/auth.routes.js'
+import { budgetsRouter, alertsRouter } from './modules/budgets/budgets.routes.js'
+import { categoriesRouter } from './modules/categories/categories.routes.js'
+import { goalsRouter } from './modules/goals/goals.routes.js'
+import { recordsRouter } from './modules/records/records.routes.js'
+import { recurringRouter } from './modules/recurring/recurring.routes.js'
+import { reportsRouter } from './modules/reports/reports.routes.js'
 import { buildOpenApiDocument } from './openapi/document.js'
 import { config } from './shared/config.js'
 import { errorHandler, notFoundHandler } from './shared/error-handler.js'
@@ -41,6 +48,14 @@ export function createApp() {
 
   app.use('/api', apiRateLimiter)
   app.use('/api/auth', authRouter)
+  app.use('/api/categories', categoriesRouter)
+  app.use('/api/records', recordsRouter)
+  app.use('/api/budgets', budgetsRouter)
+  app.use('/api/alerts', alertsRouter)
+  app.use('/api/goals', goalsRouter)
+  app.use('/api/recurring', recurringRouter)
+  app.use('/api/reports', reportsRouter)
+  app.use('/api/chat', chatRouter)
 
   const openApiDocument = buildOpenApiDocument()
   app.get('/openapi.json', (_req, res) => {

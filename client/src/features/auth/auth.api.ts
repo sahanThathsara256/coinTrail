@@ -1,9 +1,16 @@
 import type {
+  ChangePasswordInput,
+  ConfirmEmailChangeInput,
+  CurrencyInput,
   DeleteAccountInput,
   ForgotPasswordInput,
   GetApiAuthMeResponse,
   GoogleSignInInput,
+  PatchApiAuthSettingsResponse,
+  PostApiAuthChangePasswordResponse,
   PostApiAuthDeleteAccountResponse,
+  PostApiAuthEmailChangeConfirmResponse,
+  PostApiAuthEmailChangeResponse,
   PostApiAuthForgotPasswordResponse,
   PostApiAuthGoogleResponse,
   PostApiAuthResendVerificationResponse,
@@ -12,10 +19,13 @@ import type {
   PostApiAuthSignOutResponse,
   PostApiAuthSignUpResponse,
   PostApiAuthVerifyEmailResponse,
+  PutApiAuthCurrencyResponse,
+  RequestEmailChangeInput,
   ResendVerificationInput,
   ResetPasswordInput,
   SignInInput,
   SignUpInput,
+  UpdateSettingsInput,
   VerifyEmailInput,
 } from '../../api/generated'
 import { apiRequest } from '../../shared/api'
@@ -97,6 +107,36 @@ export function deleteAccount(
   input: DeleteAccountInput,
 ): Promise<PostApiAuthDeleteAccountResponse> {
   return apiRequest('/api/auth/delete-account', {
+    method: 'POST',
+    body: input,
+    refreshOnUnauthorized: false,
+  })
+}
+
+export function updateSettings(input: UpdateSettingsInput): Promise<PatchApiAuthSettingsResponse> {
+  return apiRequest('/api/auth/settings', { method: 'PATCH', body: input })
+}
+
+export function chooseCurrency(input: CurrencyInput): Promise<PutApiAuthCurrencyResponse> {
+  return apiRequest('/api/auth/currency', { method: 'PUT', body: input })
+}
+
+export function changePassword(
+  input: ChangePasswordInput,
+): Promise<PostApiAuthChangePasswordResponse> {
+  return apiRequest('/api/auth/change-password', { method: 'POST', body: input })
+}
+
+export function requestEmailChange(
+  input: RequestEmailChangeInput,
+): Promise<PostApiAuthEmailChangeResponse> {
+  return apiRequest('/api/auth/email-change', { method: 'POST', body: input })
+}
+
+export function confirmEmailChange(
+  input: ConfirmEmailChangeInput,
+): Promise<PostApiAuthEmailChangeConfirmResponse> {
+  return apiRequest('/api/auth/email-change/confirm', {
     method: 'POST',
     body: input,
     refreshOnUnauthorized: false,

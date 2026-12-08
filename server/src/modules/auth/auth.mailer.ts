@@ -42,6 +42,33 @@ export async function sendVerificationEmail(input: VerificationEmailInput): Prom
   })
 }
 
+export async function sendEmailChangeEmail(input: VerificationEmailInput): Promise<void> {
+  const link = `${config.clientOrigin}/verify-email-change?token=${encodeURIComponent(input.token)}`
+  const greeting = escapeHtml(input.name)
+  const minutes = Math.round(config.emailChangeTokenTtlMs / 60_000)
+
+  await sendMail({
+    to: input.to,
+    subject: 'Confirm your new CoinTrail email',
+    text: [
+      `Hi ${input.name},`,
+      '',
+      'Confirm this email address for your CoinTrail account:',
+      link,
+      '',
+      `This link expires in ${minutes} minutes.`,
+      'If you did not ask to change your email, you can ignore this email.',
+    ].join('\n'),
+    html: [
+      `<p>Hi ${greeting},</p>`,
+      '<p>Confirm this email address for your CoinTrail account.</p>',
+      `<p><a href="${link}">Confirm my new email</a></p>`,
+      `<p>This link expires in ${minutes} minutes.</p>`,
+      '<p>If you did not ask to change your email, you can ignore this email.</p>',
+    ].join(''),
+  })
+}
+
 export async function sendPasswordResetEmail(input: VerificationEmailInput): Promise<void> {
   const link = `${config.clientOrigin}/reset-password?token=${encodeURIComponent(input.token)}`
   const greeting = escapeHtml(input.name)

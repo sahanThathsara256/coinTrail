@@ -4,8 +4,18 @@ export type ClientOptions = {
   baseUrl: `${string}://${string}` | (string & {})
 }
 
-export type MessageResponse = {
-  message: string
+export type ChatResponse = {
+  answer: string
+  toolsUsed: Array<ChatToolName>
+  period: ChatPeriod
+}
+
+export type ChatToolName =
+  'spending_by_category' | 'income_vs_expense' | 'top_expenses' | 'search_records'
+
+export type ChatPeriod = {
+  from: string | null
+  to: string | null
 }
 
 export type ErrorResponse = {
@@ -14,6 +24,22 @@ export type ErrorResponse = {
     message: string
     details?: unknown
   }
+}
+
+export type ChatInput = {
+  question: string
+  history?: Array<ChatMessage>
+  from?: string
+  to?: string
+}
+
+export type ChatMessage = {
+  role: 'USER' | 'ASSISTANT'
+  content: string
+}
+
+export type MessageResponse = {
+  message: string
 }
 
 export type SignUpInput = {
@@ -47,9 +73,21 @@ export type User = {
   id: string
   name: string
   email: string
+  currency: string
+  currencyChosenAt: string | null
+  themePreference: ThemePreference
+  aiEnabled: boolean
+  receiptScanningEnabled: boolean
+  chatInsightsEnabled: boolean
+  budgetAlertPreference: BudgetAlertPreference
+  hasPassword: boolean
   emailVerifiedAt: string | null
   createdAt: string
 }
+
+export type ThemePreference = 'SYSTEM' | 'LIGHT' | 'DARK'
+
+export type BudgetAlertPreference = 'BOTH' | 'EIGHTY' | 'HUNDRED'
 
 export type SignInInput = {
   email: string
@@ -60,9 +98,328 @@ export type GoogleSignInInput = {
   credential: string
 }
 
+export type UpdateSettingsInput = {
+  name?: string
+  themePreference?: ThemePreference
+  aiEnabled?: boolean
+  receiptScanningEnabled?: boolean
+  chatInsightsEnabled?: boolean
+  budgetAlertPreference?: BudgetAlertPreference
+}
+
+export type CurrencyInput = {
+  currency: string
+}
+
+export type ChangePasswordInput = {
+  currentPassword?: string
+  newPassword: string
+}
+
+export type RequestEmailChangeInput = {
+  newEmail: string
+  currentPassword?: string
+}
+
+export type ConfirmEmailChangeInput = {
+  token: string
+}
+
 export type DeleteAccountInput = {
   email: string
 }
+
+export type BudgetSummary = {
+  budgetPeriod: BudgetPeriod
+  period: {
+    start: string
+    end: string
+  }
+  budgets: Array<Budget>
+}
+
+export type BudgetPeriod = 'WEEKLY' | 'MONTHLY' | 'YEARLY'
+
+export type Budget = {
+  id: string
+  scope: BudgetScope
+  category: BudgetCategory
+  amount: number
+  spent: number
+  remaining: number
+  percent: number
+}
+
+export type BudgetScope = 'OVERALL' | 'CATEGORY'
+
+export type BudgetCategory = {
+  id: string
+  name: string
+  type: RecordType
+  isPredefined: boolean
+} | null
+
+export type RecordType = 'EXPENSE' | 'INCOME'
+
+export type BudgetPeriodInput = {
+  period: BudgetPeriod
+}
+
+export type BudgetAmountInput = {
+  amount: number
+}
+
+export type BudgetAlertPreferenceInput = {
+  preference: BudgetAlertPreference
+}
+
+export type BudgetAlertList = {
+  alerts: Array<BudgetAlert>
+  unreadCount: number
+}
+
+export type BudgetAlert = {
+  id: string
+  level: BudgetAlertLevel
+  periodStart: string
+  isRead: boolean
+  createdAt: string
+  budget: {
+    id: string
+    scope: BudgetScope
+    amount: number
+    category: BudgetCategory
+  }
+}
+
+export type BudgetAlertLevel = 'EIGHTY' | 'HUNDRED'
+
+export type CategoryListResponse = {
+  categories: Array<Category>
+}
+
+export type Category = {
+  id: string
+  name: string
+  type: RecordType
+  isPredefined: boolean
+}
+
+export type CategoryResponse = {
+  category: Category
+}
+
+export type CategoryInput = {
+  name: string
+  type: RecordType
+}
+
+export type CategoryUpdateInput = {
+  name: string
+}
+
+export type GoalListResponse = {
+  goals: Array<Goal>
+}
+
+export type Goal = {
+  id: string
+  name: string
+  targetAmount: number
+  savedAmount: number
+  remaining: number
+  percent: number
+  targetDate: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type GoalResponse = {
+  goal: Goal
+}
+
+export type GoalInput = {
+  name: string
+  targetAmount: number
+  savedAmount?: number
+  targetDate?: string | null
+}
+
+export type RecordListResponse = {
+  records: Array<Record>
+}
+
+export type Record = {
+  id: string
+  title: string
+  description: string | null
+  notes: string | null
+  tags: Array<string>
+  amount: number
+  type: RecordType
+  date: string
+  category: Category
+  deletedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type RecordResponse = {
+  record: Record
+}
+
+export type RecordInput = {
+  title: string
+  description?: string | null
+  notes?: string | null
+  tags?: Array<string>
+  amount: number
+  type: RecordType
+  date: string
+  categoryId: string
+}
+
+export type RecurringListResponse = {
+  today: string
+  rules: Array<RecurringRule>
+  dueCount: number
+  subscriptionMonthlyTotal: number
+}
+
+export type RecurringRule = {
+  id: string
+  title: string
+  amount: number
+  frequency: RecurringFrequency
+  nextDueDate: string
+  isSubscription: boolean
+  category: Category
+  monthlyAmount: number
+  isDue: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export type RecurringFrequency = 'WEEKLY' | 'MONTHLY' | 'YEARLY'
+
+export type RecurringRuleResponse = {
+  rule: RecurringRule
+}
+
+export type RecurringRuleInput = {
+  title: string
+  amount: number
+  categoryId: string
+  frequency: RecurringFrequency
+  nextDueDate: string
+  isSubscription: boolean
+}
+
+export type RecurringConfirmResponse = {
+  rule: RecurringRule
+  record: Record
+}
+
+export type RecurringActionInput = {
+  today?: string
+}
+
+export type Report = {
+  period: ReportPeriod
+  previousPeriod: ReportPeriod &
+    ({
+      [key: string]: unknown
+    } | null)
+  totals: ReportTotals
+  previousTotals: ReportTotals &
+    ({
+      [key: string]: unknown
+    } | null)
+  comparison: ReportComparison
+  byCategory: Array<ReportCategory>
+  daily: Array<ReportDailyEntry>
+}
+
+export type ReportPeriod = {
+  start: string | null
+  end: string | null
+}
+
+export type ReportTotals = {
+  income: number
+  expenses: number
+  net: number
+  recordCount: number
+}
+
+export type ReportComparison = {
+  income: ReportComparisonMetric
+  expenses: ReportComparisonMetric
+  net: ReportComparisonMetric
+} | null
+
+export type ReportComparisonMetric = {
+  current: number
+  previous: number
+  change: number
+  percentChange: number | null
+}
+
+export type ReportCategory = {
+  categoryId: string
+  name: string
+  amount: number
+  percent: number
+}
+
+export type ReportDailyEntry = {
+  date: string
+  income: number
+  expenses: number
+}
+
+export type PostApiChatData = {
+  body: ChatInput
+  path?: never
+  query?: never
+  url: '/api/chat'
+}
+
+export type PostApiChatErrors = {
+  /**
+   * Validation failed
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * AI features or chat and insights are turned off in Settings
+   */
+  403: ErrorResponse
+  /**
+   * The daily AI request limit was reached
+   */
+  429: ErrorResponse
+  /**
+   * AI is busy, try again later
+   */
+  503: ErrorResponse
+}
+
+export type PostApiChatError = PostApiChatErrors[keyof PostApiChatErrors]
+
+export type PostApiChatResponses = {
+  /**
+   * The answer and the tools that were used
+   */
+  200: {
+    data: ChatResponse
+  }
+}
+
+export type PostApiChatResponse = PostApiChatResponses[keyof PostApiChatResponses]
 
 export type PostApiAuthSignUpData = {
   body: SignUpInput
@@ -367,6 +724,185 @@ export type GetApiAuthMeResponses = {
 
 export type GetApiAuthMeResponse = GetApiAuthMeResponses[keyof GetApiAuthMeResponses]
 
+export type PatchApiAuthSettingsData = {
+  body: UpdateSettingsInput
+  path?: never
+  query?: never
+  url: '/api/auth/settings'
+}
+
+export type PatchApiAuthSettingsErrors = {
+  /**
+   * Validation failed
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+}
+
+export type PatchApiAuthSettingsError = PatchApiAuthSettingsErrors[keyof PatchApiAuthSettingsErrors]
+
+export type PatchApiAuthSettingsResponses = {
+  /**
+   * The updated user
+   */
+  200: {
+    data: UserResponse
+  }
+}
+
+export type PatchApiAuthSettingsResponse =
+  PatchApiAuthSettingsResponses[keyof PatchApiAuthSettingsResponses]
+
+export type PutApiAuthCurrencyData = {
+  body: CurrencyInput
+  path?: never
+  query?: never
+  url: '/api/auth/currency'
+}
+
+export type PutApiAuthCurrencyErrors = {
+  /**
+   * The currency is not supported
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * The currency has already been chosen
+   */
+  409: ErrorResponse
+}
+
+export type PutApiAuthCurrencyError = PutApiAuthCurrencyErrors[keyof PutApiAuthCurrencyErrors]
+
+export type PutApiAuthCurrencyResponses = {
+  /**
+   * The updated user
+   */
+  200: {
+    data: UserResponse
+  }
+}
+
+export type PutApiAuthCurrencyResponse =
+  PutApiAuthCurrencyResponses[keyof PutApiAuthCurrencyResponses]
+
+export type PostApiAuthChangePasswordData = {
+  body: ChangePasswordInput
+  path?: never
+  query?: never
+  url: '/api/auth/change-password'
+}
+
+export type PostApiAuthChangePasswordErrors = {
+  /**
+   * The current password is missing, incorrect, or validation failed
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * Too many attempts
+   */
+  429: ErrorResponse
+}
+
+export type PostApiAuthChangePasswordError =
+  PostApiAuthChangePasswordErrors[keyof PostApiAuthChangePasswordErrors]
+
+export type PostApiAuthChangePasswordResponses = {
+  /**
+   * Password changed
+   */
+  200: {
+    data: MessageResponse
+  }
+}
+
+export type PostApiAuthChangePasswordResponse =
+  PostApiAuthChangePasswordResponses[keyof PostApiAuthChangePasswordResponses]
+
+export type PostApiAuthEmailChangeData = {
+  body: RequestEmailChangeInput
+  path?: never
+  query?: never
+  url: '/api/auth/email-change'
+}
+
+export type PostApiAuthEmailChangeErrors = {
+  /**
+   * The new email is unchanged, the password is wrong, or validation failed
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * An account with the new email already exists
+   */
+  409: ErrorResponse
+  /**
+   * Too many attempts
+   */
+  429: ErrorResponse
+}
+
+export type PostApiAuthEmailChangeError =
+  PostApiAuthEmailChangeErrors[keyof PostApiAuthEmailChangeErrors]
+
+export type PostApiAuthEmailChangeResponses = {
+  /**
+   * Verification email requested
+   */
+  200: {
+    data: MessageResponse
+  }
+}
+
+export type PostApiAuthEmailChangeResponse =
+  PostApiAuthEmailChangeResponses[keyof PostApiAuthEmailChangeResponses]
+
+export type PostApiAuthEmailChangeConfirmData = {
+  body: ConfirmEmailChangeInput
+  path?: never
+  query?: never
+  url: '/api/auth/email-change/confirm'
+}
+
+export type PostApiAuthEmailChangeConfirmErrors = {
+  /**
+   * The token is invalid or expired
+   */
+  400: ErrorResponse
+  /**
+   * An account with the new email already exists
+   */
+  409: ErrorResponse
+}
+
+export type PostApiAuthEmailChangeConfirmError =
+  PostApiAuthEmailChangeConfirmErrors[keyof PostApiAuthEmailChangeConfirmErrors]
+
+export type PostApiAuthEmailChangeConfirmResponses = {
+  /**
+   * Email changed
+   */
+  200: {
+    data: UserResponse
+  }
+}
+
+export type PostApiAuthEmailChangeConfirmResponse =
+  PostApiAuthEmailChangeConfirmResponses[keyof PostApiAuthEmailChangeConfirmResponses]
+
 export type PostApiAuthDeleteAccountData = {
   body: DeleteAccountInput
   path?: never
@@ -403,3 +939,1076 @@ export type PostApiAuthDeleteAccountResponses = {
 
 export type PostApiAuthDeleteAccountResponse =
   PostApiAuthDeleteAccountResponses[keyof PostApiAuthDeleteAccountResponses]
+
+export type GetApiBudgetsData = {
+  body?: never
+  path?: never
+  query?: {
+    today?: string
+  }
+  url: '/api/budgets'
+}
+
+export type GetApiBudgetsErrors = {
+  /**
+   * The query failed validation
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+}
+
+export type GetApiBudgetsError = GetApiBudgetsErrors[keyof GetApiBudgetsErrors]
+
+export type GetApiBudgetsResponses = {
+  /**
+   * The budgets and their progress
+   */
+  200: {
+    data: BudgetSummary
+  }
+}
+
+export type GetApiBudgetsResponse = GetApiBudgetsResponses[keyof GetApiBudgetsResponses]
+
+export type PutApiBudgetsPeriodData = {
+  body: BudgetPeriodInput
+  path?: never
+  query?: never
+  url: '/api/budgets/period'
+}
+
+export type PutApiBudgetsPeriodErrors = {
+  /**
+   * The input failed validation
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+}
+
+export type PutApiBudgetsPeriodError = PutApiBudgetsPeriodErrors[keyof PutApiBudgetsPeriodErrors]
+
+export type PutApiBudgetsPeriodResponses = {
+  /**
+   * The converted budgets
+   */
+  200: {
+    data: BudgetSummary
+  }
+}
+
+export type PutApiBudgetsPeriodResponse =
+  PutApiBudgetsPeriodResponses[keyof PutApiBudgetsPeriodResponses]
+
+export type DeleteApiBudgetsOverallData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/budgets/overall'
+}
+
+export type DeleteApiBudgetsOverallErrors = {
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * The budget does not exist
+   */
+  404: ErrorResponse
+}
+
+export type DeleteApiBudgetsOverallError =
+  DeleteApiBudgetsOverallErrors[keyof DeleteApiBudgetsOverallErrors]
+
+export type DeleteApiBudgetsOverallResponses = {
+  /**
+   * The updated budgets
+   */
+  200: {
+    data: BudgetSummary
+  }
+}
+
+export type DeleteApiBudgetsOverallResponse =
+  DeleteApiBudgetsOverallResponses[keyof DeleteApiBudgetsOverallResponses]
+
+export type PutApiBudgetsOverallData = {
+  body: BudgetAmountInput
+  path?: never
+  query?: never
+  url: '/api/budgets/overall'
+}
+
+export type PutApiBudgetsOverallErrors = {
+  /**
+   * The amount failed validation
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+}
+
+export type PutApiBudgetsOverallError = PutApiBudgetsOverallErrors[keyof PutApiBudgetsOverallErrors]
+
+export type PutApiBudgetsOverallResponses = {
+  /**
+   * The updated budgets
+   */
+  200: {
+    data: BudgetSummary
+  }
+}
+
+export type PutApiBudgetsOverallResponse =
+  PutApiBudgetsOverallResponses[keyof PutApiBudgetsOverallResponses]
+
+export type DeleteApiBudgetsCategoriesByCategoryIdData = {
+  body?: never
+  path: {
+    categoryId: string
+  }
+  query?: never
+  url: '/api/budgets/categories/{categoryId}'
+}
+
+export type DeleteApiBudgetsCategoriesByCategoryIdErrors = {
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * The budget does not exist
+   */
+  404: ErrorResponse
+}
+
+export type DeleteApiBudgetsCategoriesByCategoryIdError =
+  DeleteApiBudgetsCategoriesByCategoryIdErrors[keyof DeleteApiBudgetsCategoriesByCategoryIdErrors]
+
+export type DeleteApiBudgetsCategoriesByCategoryIdResponses = {
+  /**
+   * The updated budgets
+   */
+  200: {
+    data: BudgetSummary
+  }
+}
+
+export type DeleteApiBudgetsCategoriesByCategoryIdResponse =
+  DeleteApiBudgetsCategoriesByCategoryIdResponses[keyof DeleteApiBudgetsCategoriesByCategoryIdResponses]
+
+export type PutApiBudgetsCategoriesByCategoryIdData = {
+  body: BudgetAmountInput
+  path: {
+    categoryId: string
+  }
+  query?: never
+  url: '/api/budgets/categories/{categoryId}'
+}
+
+export type PutApiBudgetsCategoriesByCategoryIdErrors = {
+  /**
+   * The amount failed validation or the category is not an expense category
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * The category does not exist
+   */
+  404: ErrorResponse
+}
+
+export type PutApiBudgetsCategoriesByCategoryIdError =
+  PutApiBudgetsCategoriesByCategoryIdErrors[keyof PutApiBudgetsCategoriesByCategoryIdErrors]
+
+export type PutApiBudgetsCategoriesByCategoryIdResponses = {
+  /**
+   * The updated budgets
+   */
+  200: {
+    data: BudgetSummary
+  }
+}
+
+export type PutApiBudgetsCategoriesByCategoryIdResponse =
+  PutApiBudgetsCategoriesByCategoryIdResponses[keyof PutApiBudgetsCategoriesByCategoryIdResponses]
+
+export type PutApiBudgetsPreferencesData = {
+  body: BudgetAlertPreferenceInput
+  path?: never
+  query?: never
+  url: '/api/budgets/preferences'
+}
+
+export type PutApiBudgetsPreferencesErrors = {
+  /**
+   * The input failed validation
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+}
+
+export type PutApiBudgetsPreferencesError =
+  PutApiBudgetsPreferencesErrors[keyof PutApiBudgetsPreferencesErrors]
+
+export type PutApiBudgetsPreferencesResponses = {
+  /**
+   * The preference was saved
+   */
+  200: {
+    data: MessageResponse
+  }
+}
+
+export type PutApiBudgetsPreferencesResponse =
+  PutApiBudgetsPreferencesResponses[keyof PutApiBudgetsPreferencesResponses]
+
+export type GetApiAlertsData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/alerts'
+}
+
+export type GetApiAlertsErrors = {
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+}
+
+export type GetApiAlertsError = GetApiAlertsErrors[keyof GetApiAlertsErrors]
+
+export type GetApiAlertsResponses = {
+  /**
+   * The alerts
+   */
+  200: {
+    data: BudgetAlertList
+  }
+}
+
+export type GetApiAlertsResponse = GetApiAlertsResponses[keyof GetApiAlertsResponses]
+
+export type PostApiAlertsReadAllData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/alerts/read-all'
+}
+
+export type PostApiAlertsReadAllErrors = {
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+}
+
+export type PostApiAlertsReadAllError = PostApiAlertsReadAllErrors[keyof PostApiAlertsReadAllErrors]
+
+export type PostApiAlertsReadAllResponses = {
+  /**
+   * All alerts were marked as read
+   */
+  200: {
+    data: MessageResponse
+  }
+}
+
+export type PostApiAlertsReadAllResponse =
+  PostApiAlertsReadAllResponses[keyof PostApiAlertsReadAllResponses]
+
+export type PostApiAlertsByIdReadData = {
+  body?: never
+  path: {
+    id: string
+  }
+  query?: never
+  url: '/api/alerts/{id}/read'
+}
+
+export type PostApiAlertsByIdReadErrors = {
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * The alert does not exist
+   */
+  404: ErrorResponse
+}
+
+export type PostApiAlertsByIdReadError =
+  PostApiAlertsByIdReadErrors[keyof PostApiAlertsByIdReadErrors]
+
+export type PostApiAlertsByIdReadResponses = {
+  /**
+   * The alert was marked as read
+   */
+  200: {
+    data: MessageResponse
+  }
+}
+
+export type PostApiAlertsByIdReadResponse =
+  PostApiAlertsByIdReadResponses[keyof PostApiAlertsByIdReadResponses]
+
+export type GetApiCategoriesData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/categories'
+}
+
+export type GetApiCategoriesErrors = {
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+}
+
+export type GetApiCategoriesError = GetApiCategoriesErrors[keyof GetApiCategoriesErrors]
+
+export type GetApiCategoriesResponses = {
+  /**
+   * The categories for this user
+   */
+  200: {
+    data: CategoryListResponse
+  }
+}
+
+export type GetApiCategoriesResponse = GetApiCategoriesResponses[keyof GetApiCategoriesResponses]
+
+export type PostApiCategoriesData = {
+  body: CategoryInput
+  path?: never
+  query?: never
+  url: '/api/categories'
+}
+
+export type PostApiCategoriesErrors = {
+  /**
+   * Validation failed
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * A category with this name already exists for this type
+   */
+  409: ErrorResponse
+}
+
+export type PostApiCategoriesError = PostApiCategoriesErrors[keyof PostApiCategoriesErrors]
+
+export type PostApiCategoriesResponses = {
+  /**
+   * Category created
+   */
+  201: {
+    data: CategoryResponse
+  }
+}
+
+export type PostApiCategoriesResponse = PostApiCategoriesResponses[keyof PostApiCategoriesResponses]
+
+export type DeleteApiCategoriesByIdData = {
+  body?: never
+  path: {
+    id: string
+  }
+  query?: never
+  url: '/api/categories/{id}'
+}
+
+export type DeleteApiCategoriesByIdErrors = {
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * Predefined categories cannot be deleted
+   */
+  403: ErrorResponse
+  /**
+   * Category not found
+   */
+  404: ErrorResponse
+  /**
+   * Records or recurring rules still use this category
+   */
+  409: ErrorResponse
+}
+
+export type DeleteApiCategoriesByIdError =
+  DeleteApiCategoriesByIdErrors[keyof DeleteApiCategoriesByIdErrors]
+
+export type DeleteApiCategoriesByIdResponses = {
+  /**
+   * Category deleted
+   */
+  200: {
+    data: MessageResponse
+  }
+}
+
+export type DeleteApiCategoriesByIdResponse =
+  DeleteApiCategoriesByIdResponses[keyof DeleteApiCategoriesByIdResponses]
+
+export type PatchApiCategoriesByIdData = {
+  body: CategoryUpdateInput
+  path: {
+    id: string
+  }
+  query?: never
+  url: '/api/categories/{id}'
+}
+
+export type PatchApiCategoriesByIdErrors = {
+  /**
+   * Validation failed
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * Predefined categories cannot be changed
+   */
+  403: ErrorResponse
+  /**
+   * Category not found
+   */
+  404: ErrorResponse
+  /**
+   * A category with this name already exists for this type
+   */
+  409: ErrorResponse
+}
+
+export type PatchApiCategoriesByIdError =
+  PatchApiCategoriesByIdErrors[keyof PatchApiCategoriesByIdErrors]
+
+export type PatchApiCategoriesByIdResponses = {
+  /**
+   * Category updated
+   */
+  200: {
+    data: CategoryResponse
+  }
+}
+
+export type PatchApiCategoriesByIdResponse =
+  PatchApiCategoriesByIdResponses[keyof PatchApiCategoriesByIdResponses]
+
+export type GetApiGoalsData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/goals'
+}
+
+export type GetApiGoalsErrors = {
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+}
+
+export type GetApiGoalsError = GetApiGoalsErrors[keyof GetApiGoalsErrors]
+
+export type GetApiGoalsResponses = {
+  /**
+   * The savings goals
+   */
+  200: {
+    data: GoalListResponse
+  }
+}
+
+export type GetApiGoalsResponse = GetApiGoalsResponses[keyof GetApiGoalsResponses]
+
+export type PostApiGoalsData = {
+  body: GoalInput
+  path?: never
+  query?: never
+  url: '/api/goals'
+}
+
+export type PostApiGoalsErrors = {
+  /**
+   * The input failed validation
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+}
+
+export type PostApiGoalsError = PostApiGoalsErrors[keyof PostApiGoalsErrors]
+
+export type PostApiGoalsResponses = {
+  /**
+   * Goal created
+   */
+  201: {
+    data: GoalResponse
+  }
+}
+
+export type PostApiGoalsResponse = PostApiGoalsResponses[keyof PostApiGoalsResponses]
+
+export type DeleteApiGoalsByIdData = {
+  body?: never
+  path: {
+    id: string
+  }
+  query?: never
+  url: '/api/goals/{id}'
+}
+
+export type DeleteApiGoalsByIdErrors = {
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * The goal does not exist
+   */
+  404: ErrorResponse
+}
+
+export type DeleteApiGoalsByIdError = DeleteApiGoalsByIdErrors[keyof DeleteApiGoalsByIdErrors]
+
+export type DeleteApiGoalsByIdResponses = {
+  /**
+   * Goal deleted
+   */
+  200: {
+    data: MessageResponse
+  }
+}
+
+export type DeleteApiGoalsByIdResponse =
+  DeleteApiGoalsByIdResponses[keyof DeleteApiGoalsByIdResponses]
+
+export type PatchApiGoalsByIdData = {
+  body: GoalInput
+  path: {
+    id: string
+  }
+  query?: never
+  url: '/api/goals/{id}'
+}
+
+export type PatchApiGoalsByIdErrors = {
+  /**
+   * The input failed validation
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * The goal does not exist
+   */
+  404: ErrorResponse
+}
+
+export type PatchApiGoalsByIdError = PatchApiGoalsByIdErrors[keyof PatchApiGoalsByIdErrors]
+
+export type PatchApiGoalsByIdResponses = {
+  /**
+   * Goal updated
+   */
+  200: {
+    data: GoalResponse
+  }
+}
+
+export type PatchApiGoalsByIdResponse = PatchApiGoalsByIdResponses[keyof PatchApiGoalsByIdResponses]
+
+export type GetApiRecordsData = {
+  body?: never
+  path?: never
+  query?: {
+    from?: string
+    to?: string
+    type?: RecordType
+    categoryId?: string
+    search?: string
+    tag?: string
+    minAmount?: number | null
+    maxAmount?: number | null
+    trashed?: 'true' | 'false'
+  }
+  url: '/api/records'
+}
+
+export type GetApiRecordsErrors = {
+  /**
+   * The filters failed validation
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+}
+
+export type GetApiRecordsError = GetApiRecordsErrors[keyof GetApiRecordsErrors]
+
+export type GetApiRecordsResponses = {
+  /**
+   * The records that match the filters
+   */
+  200: {
+    data: RecordListResponse
+  }
+}
+
+export type GetApiRecordsResponse = GetApiRecordsResponses[keyof GetApiRecordsResponses]
+
+export type PostApiRecordsData = {
+  body: RecordInput
+  path?: never
+  query?: never
+  url: '/api/records'
+}
+
+export type PostApiRecordsErrors = {
+  /**
+   * The input failed validation or the category does not belong to the user
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+}
+
+export type PostApiRecordsError = PostApiRecordsErrors[keyof PostApiRecordsErrors]
+
+export type PostApiRecordsResponses = {
+  /**
+   * Record created
+   */
+  201: {
+    data: RecordResponse
+  }
+}
+
+export type PostApiRecordsResponse = PostApiRecordsResponses[keyof PostApiRecordsResponses]
+
+export type DeleteApiRecordsByIdData = {
+  body?: never
+  path: {
+    id: string
+  }
+  query?: never
+  url: '/api/records/{id}'
+}
+
+export type DeleteApiRecordsByIdErrors = {
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * The record does not exist
+   */
+  404: ErrorResponse
+}
+
+export type DeleteApiRecordsByIdError = DeleteApiRecordsByIdErrors[keyof DeleteApiRecordsByIdErrors]
+
+export type DeleteApiRecordsByIdResponses = {
+  /**
+   * Record moved to the trash
+   */
+  200: {
+    data: MessageResponse
+  }
+}
+
+export type DeleteApiRecordsByIdResponse =
+  DeleteApiRecordsByIdResponses[keyof DeleteApiRecordsByIdResponses]
+
+export type PatchApiRecordsByIdData = {
+  body: RecordInput
+  path: {
+    id: string
+  }
+  query?: never
+  url: '/api/records/{id}'
+}
+
+export type PatchApiRecordsByIdErrors = {
+  /**
+   * The input failed validation or the category does not belong to the user
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * The record does not exist
+   */
+  404: ErrorResponse
+}
+
+export type PatchApiRecordsByIdError = PatchApiRecordsByIdErrors[keyof PatchApiRecordsByIdErrors]
+
+export type PatchApiRecordsByIdResponses = {
+  /**
+   * Record updated
+   */
+  200: {
+    data: RecordResponse
+  }
+}
+
+export type PatchApiRecordsByIdResponse =
+  PatchApiRecordsByIdResponses[keyof PatchApiRecordsByIdResponses]
+
+export type PostApiRecordsByIdRestoreData = {
+  body?: never
+  path: {
+    id: string
+  }
+  query?: never
+  url: '/api/records/{id}/restore'
+}
+
+export type PostApiRecordsByIdRestoreErrors = {
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * The record is not in the trash
+   */
+  404: ErrorResponse
+}
+
+export type PostApiRecordsByIdRestoreError =
+  PostApiRecordsByIdRestoreErrors[keyof PostApiRecordsByIdRestoreErrors]
+
+export type PostApiRecordsByIdRestoreResponses = {
+  /**
+   * Record restored
+   */
+  200: {
+    data: RecordResponse
+  }
+}
+
+export type PostApiRecordsByIdRestoreResponse =
+  PostApiRecordsByIdRestoreResponses[keyof PostApiRecordsByIdRestoreResponses]
+
+export type GetApiRecurringData = {
+  body?: never
+  path?: never
+  query?: {
+    today?: string
+  }
+  url: '/api/recurring'
+}
+
+export type GetApiRecurringErrors = {
+  /**
+   * The query failed validation
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+}
+
+export type GetApiRecurringError = GetApiRecurringErrors[keyof GetApiRecurringErrors]
+
+export type GetApiRecurringResponses = {
+  /**
+   * The recurring expenses
+   */
+  200: {
+    data: RecurringListResponse
+  }
+}
+
+export type GetApiRecurringResponse = GetApiRecurringResponses[keyof GetApiRecurringResponses]
+
+export type PostApiRecurringData = {
+  body: RecurringRuleInput
+  path?: never
+  query?: never
+  url: '/api/recurring'
+}
+
+export type PostApiRecurringErrors = {
+  /**
+   * The input failed validation or the category is not an expense category
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * The category does not exist
+   */
+  404: ErrorResponse
+}
+
+export type PostApiRecurringError = PostApiRecurringErrors[keyof PostApiRecurringErrors]
+
+export type PostApiRecurringResponses = {
+  /**
+   * Recurring expense created
+   */
+  201: {
+    data: RecurringRuleResponse
+  }
+}
+
+export type PostApiRecurringResponse = PostApiRecurringResponses[keyof PostApiRecurringResponses]
+
+export type DeleteApiRecurringByIdData = {
+  body?: never
+  path: {
+    id: string
+  }
+  query?: never
+  url: '/api/recurring/{id}'
+}
+
+export type DeleteApiRecurringByIdErrors = {
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * The recurring expense does not exist
+   */
+  404: ErrorResponse
+}
+
+export type DeleteApiRecurringByIdError =
+  DeleteApiRecurringByIdErrors[keyof DeleteApiRecurringByIdErrors]
+
+export type DeleteApiRecurringByIdResponses = {
+  /**
+   * Recurring expense deleted
+   */
+  200: {
+    data: MessageResponse
+  }
+}
+
+export type DeleteApiRecurringByIdResponse =
+  DeleteApiRecurringByIdResponses[keyof DeleteApiRecurringByIdResponses]
+
+export type PatchApiRecurringByIdData = {
+  body: RecurringRuleInput
+  path: {
+    id: string
+  }
+  query?: never
+  url: '/api/recurring/{id}'
+}
+
+export type PatchApiRecurringByIdErrors = {
+  /**
+   * The input failed validation or the category is not an expense category
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * The recurring expense or category does not exist
+   */
+  404: ErrorResponse
+}
+
+export type PatchApiRecurringByIdError =
+  PatchApiRecurringByIdErrors[keyof PatchApiRecurringByIdErrors]
+
+export type PatchApiRecurringByIdResponses = {
+  /**
+   * Recurring expense updated
+   */
+  200: {
+    data: RecurringRuleResponse
+  }
+}
+
+export type PatchApiRecurringByIdResponse =
+  PatchApiRecurringByIdResponses[keyof PatchApiRecurringByIdResponses]
+
+export type PostApiRecurringByIdConfirmData = {
+  body: RecurringActionInput
+  path: {
+    id: string
+  }
+  query?: never
+  url: '/api/recurring/{id}/confirm'
+}
+
+export type PostApiRecurringByIdConfirmErrors = {
+  /**
+   * The input failed validation or the item is not due
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * The recurring expense does not exist
+   */
+  404: ErrorResponse
+}
+
+export type PostApiRecurringByIdConfirmError =
+  PostApiRecurringByIdConfirmErrors[keyof PostApiRecurringByIdConfirmErrors]
+
+export type PostApiRecurringByIdConfirmResponses = {
+  /**
+   * The record was created
+   */
+  200: {
+    data: RecurringConfirmResponse
+  }
+}
+
+export type PostApiRecurringByIdConfirmResponse =
+  PostApiRecurringByIdConfirmResponses[keyof PostApiRecurringByIdConfirmResponses]
+
+export type PostApiRecurringByIdSkipData = {
+  body: RecurringActionInput
+  path: {
+    id: string
+  }
+  query?: never
+  url: '/api/recurring/{id}/skip'
+}
+
+export type PostApiRecurringByIdSkipErrors = {
+  /**
+   * The input failed validation or the item is not due
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * The recurring expense does not exist
+   */
+  404: ErrorResponse
+}
+
+export type PostApiRecurringByIdSkipError =
+  PostApiRecurringByIdSkipErrors[keyof PostApiRecurringByIdSkipErrors]
+
+export type PostApiRecurringByIdSkipResponses = {
+  /**
+   * The recurring expense was skipped
+   */
+  200: {
+    data: RecurringRuleResponse
+  }
+}
+
+export type PostApiRecurringByIdSkipResponse =
+  PostApiRecurringByIdSkipResponses[keyof PostApiRecurringByIdSkipResponses]
+
+export type GetApiReportsData = {
+  body?: never
+  path?: never
+  query?: {
+    from?: string
+    to?: string
+  }
+  url: '/api/reports'
+}
+
+export type GetApiReportsErrors = {
+  /**
+   * The date range failed validation
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+}
+
+export type GetApiReportsError = GetApiReportsErrors[keyof GetApiReportsErrors]
+
+export type GetApiReportsResponses = {
+  /**
+   * The report for the requested date range
+   */
+  200: {
+    data: Report
+  }
+}
+
+export type GetApiReportsResponse = GetApiReportsResponses[keyof GetApiReportsResponses]
+
+export type GetApiReportsPdfData = {
+  body?: never
+  path?: never
+  query?: {
+    from?: string
+    to?: string
+  }
+  url: '/api/reports/pdf'
+}
+
+export type GetApiReportsPdfErrors = {
+  /**
+   * The date range failed validation
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+}
+
+export type GetApiReportsPdfError = GetApiReportsPdfErrors[keyof GetApiReportsPdfErrors]
+
+export type GetApiReportsPdfResponses = {
+  /**
+   * The report PDF
+   */
+  200: Blob | File
+}
+
+export type GetApiReportsPdfResponse = GetApiReportsPdfResponses[keyof GetApiReportsPdfResponses]
