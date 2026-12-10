@@ -1,3 +1,4 @@
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
 import {
   Alert,
   Button,
@@ -5,6 +6,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  IconButton,
   MenuItem,
   Stack,
   TextField,
@@ -14,10 +16,17 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
-import { useState, type FormEvent } from 'react'
-import type { Category, Record, RecordInput, RecordType } from '../../api/generated'
+import { useEffect, useState, type FormEvent } from 'react'
+import type {
+  Category,
+  CategorySuggestion,
+  Record,
+  RecordInput,
+  RecordType,
+} from '../../api/generated'
 import { ApiError } from '../../shared/api'
 import { currencyFractionDigits, formatMoneyInput, parseMoney } from '../../shared/parse-money'
+import { suggestCategory } from './records.api'
 
 interface RecordDialogProps {
   open: boolean
@@ -75,8 +84,62 @@ function RecordForm({
   const [notes, setNotes] = useState(record?.notes ?? '')
   const [tags, setTags] = useState(record?.tags.join(', ') ?? '')
   const [errors, setErrors] = useState<FormErrors>({})
+  const [suggestion, setSuggestion] = useState<{
+    key: string
+    data: CategorySuggestion
+  } | null>(null)
+  const [dismissedKey, setDismissedKey] = useState<string | null>(null)
 
   const typeCategories = categories.filter((category) => category.type === type)
+
+  const suggestTitle = title.trim()
+  const suggestDescription = description.trim()
+  const suggestionKey = `${type}:${suggestTitle}:${suggestDescription}`
+
+  useEffect(() => {
+    // The suggestion only helps while the category is still empty and the record
+    // is new, so the user's own choice is never second-guessed.
+    if (record || categoryId || suggestTitle.length < 2 || dismissedKey === suggestionKey) {
+      return
+    }
+
+    let active = true
+    const timer = setTimeout(() => {
+      suggestCategory({
+        title: suggestTitle,
+        description: suggestDescription || null,
+        type,
+      })
+        .then((response) => {
+          if (active) {
+            setSuggestion({ key: suggestionKey, data: response.data.suggestion })
+          }
+        })
+        .catch(() => {
+          // Without a suggestion the form keeps working exactly as before; the
+          // stale suggestion is already hidden by its key.
+        })
+    }, 700)
+
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [record, categoryId, suggestTitle, suggestDescription, type, dismissedKey, suggestionKey])
+
+  // Derived so a changed title, a chosen category, or a dismissal hides the
+  // suggestion immediately without state effects.
+  const visibleSuggestion =
+    !record && !categoryId && dismissedKey !== suggestionKey
+      ? suggestion?.key === suggestionKey
+        ? suggestion.data
+        : null
+      : null
+
+  const dismissSuggestion = () => {
+    setDismissedKey(suggestionKey)
+    setSuggestion(null)
+  }
 
   const handleTypeChange = (next: RecordType | null) => {
     if (!next) {
@@ -191,6 +254,36 @@ function RecordForm({
             required
             fullWidth
           />
+
+          {visibleSuggestion ? (
+            <Alert
+              severity="info"
+              action={
+                <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+                  <Button
+                    color="inherit"
+                    size="small"
+                    aria-label={`Use the ${visibleSuggestion.categoryName} suggestion`}
+                    onClick={() => setCategoryId(visibleSuggestion.categoryId)}
+                  >
+                    Use
+                  </Button>
+                  <IconButton
+                    size="small"
+                    color="inherit"
+                    aria-label="Dismiss the category suggestion"
+                    onClick={dismissSuggestion}
+                  >
+                    <CloseOutlinedIcon fontSize="small" />
+                  </IconButton>
+                </Stack>
+              }
+            >
+              {visibleSuggestion.source === 'AI'
+                ? `AI suggests ${visibleSuggestion.categoryName}.`
+                : `Suggested category: ${visibleSuggestion.categoryName}.`}
+            </Alert>
+          ) : null}
 
           <TextField
             select

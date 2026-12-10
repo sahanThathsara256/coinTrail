@@ -41,25 +41,43 @@
             "$ref": "#/components/schemas/ChatPeriod"
           }
         },
-        "required": ["answer", "toolsUsed", "period"]
+        "required": [
+          "answer",
+          "toolsUsed",
+          "period"
+        ]
       },
       "ChatToolName": {
         "type": "string",
-        "enum": ["spending_by_category", "income_vs_expense", "top_expenses", "search_records"]
+        "enum": [
+          "spending_by_category",
+          "income_vs_expense",
+          "top_expenses",
+          "search_records"
+        ]
       },
       "ChatPeriod": {
         "type": "object",
         "properties": {
           "from": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date"
           },
           "to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date"
           }
         },
-        "required": ["from", "to"]
+        "required": [
+          "from",
+          "to"
+        ]
       },
       "ErrorResponse": {
         "type": "object",
@@ -77,10 +95,15 @@
               },
               "details": {}
             },
-            "required": ["code", "message"]
+            "required": [
+              "code",
+              "message"
+            ]
           }
         },
-        "required": ["error"]
+        "required": [
+          "error"
+        ]
       },
       "ChatInput": {
         "type": "object",
@@ -107,14 +130,19 @@
             "format": "date"
           }
         },
-        "required": ["question"]
+        "required": [
+          "question"
+        ]
       },
       "ChatMessage": {
         "type": "object",
         "properties": {
           "role": {
             "type": "string",
-            "enum": ["USER", "ASSISTANT"]
+            "enum": [
+              "USER",
+              "ASSISTANT"
+            ]
           },
           "content": {
             "type": "string",
@@ -122,7 +150,81 @@
             "maxLength": 2000
           }
         },
-        "required": ["role", "content"]
+        "required": [
+          "role",
+          "content"
+        ]
+      },
+      "CategorizeResponse": {
+        "type": "object",
+        "properties": {
+          "suggestion": {
+            "$ref": "#/components/schemas/CategorySuggestion"
+          }
+        },
+        "required": [
+          "suggestion"
+        ]
+      },
+      "CategorySuggestion": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "categoryId": {
+            "type": "string"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SuggestionSource"
+          }
+        },
+        "required": [
+          "categoryId",
+          "categoryName",
+          "source"
+        ]
+      },
+      "SuggestionSource": {
+        "type": "string",
+        "enum": [
+          "AI",
+          "KEYWORD"
+        ]
+      },
+      "CategorizeInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "type": {
+            "$ref": "#/components/schemas/RecordType"
+          }
+        },
+        "required": [
+          "title",
+          "type"
+        ]
+      },
+      "RecordType": {
+        "type": "string",
+        "enum": [
+          "EXPENSE",
+          "INCOME"
+        ]
       },
       "MessageResponse": {
         "type": "object",
@@ -131,7 +233,9 @@
             "type": "string"
           }
         },
-        "required": ["message"]
+        "required": [
+          "message"
+        ]
       },
       "SignUpInput": {
         "type": "object",
@@ -150,7 +254,11 @@
             "maxLength": 72
           }
         },
-        "required": ["name", "email", "password"]
+        "required": [
+          "name",
+          "email",
+          "password"
+        ]
       },
       "VerifyEmailInput": {
         "type": "object",
@@ -161,7 +269,9 @@
             "maxLength": 200
           }
         },
-        "required": ["token"]
+        "required": [
+          "token"
+        ]
       },
       "ResendVerificationInput": {
         "type": "object",
@@ -170,7 +280,9 @@
             "type": "string"
           }
         },
-        "required": ["email"]
+        "required": [
+          "email"
+        ]
       },
       "ForgotPasswordInput": {
         "type": "object",
@@ -179,7 +291,9 @@
             "type": "string"
           }
         },
-        "required": ["email"]
+        "required": [
+          "email"
+        ]
       },
       "ResetPasswordInput": {
         "type": "object",
@@ -195,7 +309,10 @@
             "maxLength": 72
           }
         },
-        "required": ["token", "password"]
+        "required": [
+          "token",
+          "password"
+        ]
       },
       "UserResponse": {
         "type": "object",
@@ -204,7 +321,9 @@
             "$ref": "#/components/schemas/User"
           }
         },
-        "required": ["user"]
+        "required": [
+          "user"
+        ]
       },
       "User": {
         "type": "object",
@@ -222,7 +341,10 @@
             "type": "string"
           },
           "currencyChosenAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "themePreference": {
@@ -244,7 +366,10 @@
             "type": "boolean"
           },
           "emailVerifiedAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "createdAt": {
@@ -270,11 +395,19 @@
       },
       "ThemePreference": {
         "type": "string",
-        "enum": ["SYSTEM", "LIGHT", "DARK"]
+        "enum": [
+          "SYSTEM",
+          "LIGHT",
+          "DARK"
+        ]
       },
       "BudgetAlertPreference": {
         "type": "string",
-        "enum": ["BOTH", "EIGHTY", "HUNDRED"]
+        "enum": [
+          "BOTH",
+          "EIGHTY",
+          "HUNDRED"
+        ]
       },
       "SignInInput": {
         "type": "object",
@@ -288,7 +421,10 @@
             "maxLength": 72
           }
         },
-        "required": ["email", "password"]
+        "required": [
+          "email",
+          "password"
+        ]
       },
       "GoogleSignInInput": {
         "type": "object",
@@ -299,7 +435,9 @@
             "maxLength": 8000
           }
         },
-        "required": ["credential"]
+        "required": [
+          "credential"
+        ]
       },
       "UpdateSettingsInput": {
         "type": "object",
@@ -333,7 +471,9 @@
             "type": "string"
           }
         },
-        "required": ["currency"]
+        "required": [
+          "currency"
+        ]
       },
       "ChangePasswordInput": {
         "type": "object",
@@ -348,7 +488,9 @@
             "maxLength": 72
           }
         },
-        "required": ["newPassword"]
+        "required": [
+          "newPassword"
+        ]
       },
       "RequestEmailChangeInput": {
         "type": "object",
@@ -361,7 +503,9 @@
             "maxLength": 72
           }
         },
-        "required": ["newEmail"]
+        "required": [
+          "newEmail"
+        ]
       },
       "ConfirmEmailChangeInput": {
         "type": "object",
@@ -372,7 +516,9 @@
             "maxLength": 200
           }
         },
-        "required": ["token"]
+        "required": [
+          "token"
+        ]
       },
       "DeleteAccountInput": {
         "type": "object",
@@ -381,7 +527,9 @@
             "type": "string"
           }
         },
-        "required": ["email"]
+        "required": [
+          "email"
+        ]
       },
       "BudgetSummary": {
         "type": "object",
@@ -401,7 +549,10 @@
                 "format": "date"
               }
             },
-            "required": ["start", "end"]
+            "required": [
+              "start",
+              "end"
+            ]
           },
           "budgets": {
             "type": "array",
@@ -410,11 +561,19 @@
             }
           }
         },
-        "required": ["budgetPeriod", "period", "budgets"]
+        "required": [
+          "budgetPeriod",
+          "period",
+          "budgets"
+        ]
       },
       "BudgetPeriod": {
         "type": "string",
-        "enum": ["WEEKLY", "MONTHLY", "YEARLY"]
+        "enum": [
+          "WEEKLY",
+          "MONTHLY",
+          "YEARLY"
+        ]
       },
       "Budget": {
         "type": "object",
@@ -441,14 +600,28 @@
             "type": "number"
           }
         },
-        "required": ["id", "scope", "category", "amount", "spent", "remaining", "percent"]
+        "required": [
+          "id",
+          "scope",
+          "category",
+          "amount",
+          "spent",
+          "remaining",
+          "percent"
+        ]
       },
       "BudgetScope": {
         "type": "string",
-        "enum": ["OVERALL", "CATEGORY"]
+        "enum": [
+          "OVERALL",
+          "CATEGORY"
+        ]
       },
       "BudgetCategory": {
-        "type": ["object", "null"],
+        "type": [
+          "object",
+          "null"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -463,11 +636,12 @@
             "type": "boolean"
           }
         },
-        "required": ["id", "name", "type", "isPredefined"]
-      },
-      "RecordType": {
-        "type": "string",
-        "enum": ["EXPENSE", "INCOME"]
+        "required": [
+          "id",
+          "name",
+          "type",
+          "isPredefined"
+        ]
       },
       "BudgetPeriodInput": {
         "type": "object",
@@ -476,7 +650,9 @@
             "$ref": "#/components/schemas/BudgetPeriod"
           }
         },
-        "required": ["period"]
+        "required": [
+          "period"
+        ]
       },
       "BudgetAmountInput": {
         "type": "object",
@@ -486,7 +662,9 @@
             "exclusiveMinimum": 0
           }
         },
-        "required": ["amount"]
+        "required": [
+          "amount"
+        ]
       },
       "BudgetAlertPreferenceInput": {
         "type": "object",
@@ -495,7 +673,9 @@
             "$ref": "#/components/schemas/BudgetAlertPreference"
           }
         },
-        "required": ["preference"]
+        "required": [
+          "preference"
+        ]
       },
       "BudgetAlertList": {
         "type": "object",
@@ -510,7 +690,10 @@
             "type": "integer"
           }
         },
-        "required": ["alerts", "unreadCount"]
+        "required": [
+          "alerts",
+          "unreadCount"
+        ]
       },
       "BudgetAlert": {
         "type": "object",
@@ -548,14 +731,29 @@
                 "$ref": "#/components/schemas/BudgetCategory"
               }
             },
-            "required": ["id", "scope", "amount", "category"]
+            "required": [
+              "id",
+              "scope",
+              "amount",
+              "category"
+            ]
           }
         },
-        "required": ["id", "level", "periodStart", "isRead", "createdAt", "budget"]
+        "required": [
+          "id",
+          "level",
+          "periodStart",
+          "isRead",
+          "createdAt",
+          "budget"
+        ]
       },
       "BudgetAlertLevel": {
         "type": "string",
-        "enum": ["EIGHTY", "HUNDRED"]
+        "enum": [
+          "EIGHTY",
+          "HUNDRED"
+        ]
       },
       "CategoryListResponse": {
         "type": "object",
@@ -567,7 +765,9 @@
             }
           }
         },
-        "required": ["categories"]
+        "required": [
+          "categories"
+        ]
       },
       "Category": {
         "type": "object",
@@ -585,7 +785,12 @@
             "type": "boolean"
           }
         },
-        "required": ["id", "name", "type", "isPredefined"]
+        "required": [
+          "id",
+          "name",
+          "type",
+          "isPredefined"
+        ]
       },
       "CategoryResponse": {
         "type": "object",
@@ -594,7 +799,9 @@
             "$ref": "#/components/schemas/Category"
           }
         },
-        "required": ["category"]
+        "required": [
+          "category"
+        ]
       },
       "CategoryInput": {
         "type": "object",
@@ -608,7 +815,10 @@
             "$ref": "#/components/schemas/RecordType"
           }
         },
-        "required": ["name", "type"]
+        "required": [
+          "name",
+          "type"
+        ]
       },
       "CategoryUpdateInput": {
         "type": "object",
@@ -619,7 +829,9 @@
             "maxLength": 40
           }
         },
-        "required": ["name"]
+        "required": [
+          "name"
+        ]
       },
       "GoalListResponse": {
         "type": "object",
@@ -631,7 +843,9 @@
             }
           }
         },
-        "required": ["goals"]
+        "required": [
+          "goals"
+        ]
       },
       "Goal": {
         "type": "object",
@@ -655,7 +869,10 @@
             "type": "number"
           },
           "targetDate": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date"
           },
           "createdAt": {
@@ -686,7 +903,9 @@
             "$ref": "#/components/schemas/Goal"
           }
         },
-        "required": ["goal"]
+        "required": [
+          "goal"
+        ]
       },
       "GoalInput": {
         "type": "object",
@@ -705,11 +924,17 @@
             "minimum": 0
           },
           "targetDate": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date"
           }
         },
-        "required": ["name", "targetAmount"]
+        "required": [
+          "name",
+          "targetAmount"
+        ]
       },
       "RecordListResponse": {
         "type": "object",
@@ -721,7 +946,9 @@
             }
           }
         },
-        "required": ["records"]
+        "required": [
+          "records"
+        ]
       },
       "Record": {
         "type": "object",
@@ -733,10 +960,16 @@
             "type": "string"
           },
           "description": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "notes": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "tags": {
             "type": "array",
@@ -758,7 +991,10 @@
             "$ref": "#/components/schemas/Category"
           },
           "deletedAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "createdAt": {
@@ -792,7 +1028,9 @@
             "$ref": "#/components/schemas/Record"
           }
         },
-        "required": ["record"]
+        "required": [
+          "record"
+        ]
       },
       "RecordInput": {
         "type": "object",
@@ -803,11 +1041,17 @@
             "maxLength": 120
           },
           "description": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 500
           },
           "notes": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 2000
           },
           "tags": {
@@ -835,7 +1079,13 @@
             "minLength": 1
           }
         },
-        "required": ["title", "amount", "type", "date", "categoryId"]
+        "required": [
+          "title",
+          "amount",
+          "type",
+          "date",
+          "categoryId"
+        ]
       },
       "RecurringListResponse": {
         "type": "object",
@@ -857,7 +1107,12 @@
             "type": "integer"
           }
         },
-        "required": ["today", "rules", "dueCount", "subscriptionMonthlyTotal"]
+        "required": [
+          "today",
+          "rules",
+          "dueCount",
+          "subscriptionMonthlyTotal"
+        ]
       },
       "RecurringRule": {
         "type": "object",
@@ -915,7 +1170,11 @@
       },
       "RecurringFrequency": {
         "type": "string",
-        "enum": ["WEEKLY", "MONTHLY", "YEARLY"]
+        "enum": [
+          "WEEKLY",
+          "MONTHLY",
+          "YEARLY"
+        ]
       },
       "RecurringRuleResponse": {
         "type": "object",
@@ -924,7 +1183,9 @@
             "$ref": "#/components/schemas/RecurringRule"
           }
         },
-        "required": ["rule"]
+        "required": [
+          "rule"
+        ]
       },
       "RecurringRuleInput": {
         "type": "object",
@@ -953,7 +1214,14 @@
             "type": "boolean"
           }
         },
-        "required": ["title", "amount", "categoryId", "frequency", "nextDueDate", "isSubscription"]
+        "required": [
+          "title",
+          "amount",
+          "categoryId",
+          "frequency",
+          "nextDueDate",
+          "isSubscription"
+        ]
       },
       "RecurringConfirmResponse": {
         "type": "object",
@@ -965,7 +1233,10 @@
             "$ref": "#/components/schemas/Record"
           }
         },
-        "required": ["rule", "record"]
+        "required": [
+          "rule",
+          "record"
+        ]
       },
       "RecurringActionInput": {
         "type": "object",
@@ -988,7 +1259,10 @@
                 "$ref": "#/components/schemas/ReportPeriod"
               },
               {
-                "type": ["object", "null"]
+                "type": [
+                  "object",
+                  "null"
+                ]
               }
             ]
           },
@@ -1001,7 +1275,10 @@
                 "$ref": "#/components/schemas/ReportTotals"
               },
               {
-                "type": ["object", "null"]
+                "type": [
+                  "object",
+                  "null"
+                ]
               }
             ]
           },
@@ -1035,15 +1312,24 @@
         "type": "object",
         "properties": {
           "start": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date"
           },
           "end": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date"
           }
         },
-        "required": ["start", "end"]
+        "required": [
+          "start",
+          "end"
+        ]
       },
       "ReportTotals": {
         "type": "object",
@@ -1061,10 +1347,18 @@
             "type": "integer"
           }
         },
-        "required": ["income", "expenses", "net", "recordCount"]
+        "required": [
+          "income",
+          "expenses",
+          "net",
+          "recordCount"
+        ]
       },
       "ReportComparison": {
-        "type": ["object", "null"],
+        "type": [
+          "object",
+          "null"
+        ],
         "properties": {
           "income": {
             "$ref": "#/components/schemas/ReportComparisonMetric"
@@ -1076,7 +1370,11 @@
             "$ref": "#/components/schemas/ReportComparisonMetric"
           }
         },
-        "required": ["income", "expenses", "net"]
+        "required": [
+          "income",
+          "expenses",
+          "net"
+        ]
       },
       "ReportComparisonMetric": {
         "type": "object",
@@ -1091,10 +1389,18 @@
             "type": "integer"
           },
           "percentChange": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
-        "required": ["current", "previous", "change", "percentChange"]
+        "required": [
+          "current",
+          "previous",
+          "change",
+          "percentChange"
+        ]
       },
       "ReportCategory": {
         "type": "object",
@@ -1112,7 +1418,12 @@
             "type": "number"
           }
         },
-        "required": ["categoryId", "name", "amount", "percent"]
+        "required": [
+          "categoryId",
+          "name",
+          "amount",
+          "percent"
+        ]
       },
       "ReportDailyEntry": {
         "type": "object",
@@ -1128,7 +1439,11 @@
             "type": "integer"
           }
         },
-        "required": ["date", "income", "expenses"]
+        "required": [
+          "date",
+          "income",
+          "expenses"
+        ]
       }
     },
     "parameters": {}
@@ -1136,7 +1451,9 @@
   "paths": {
     "/api/chat": {
       "post": {
-        "tags": ["AI"],
+        "tags": [
+          "AI"
+        ],
         "summary": "Ask a question about the signed-in user’s own records",
         "security": [
           {
@@ -1165,7 +1482,9 @@
                       "$ref": "#/components/schemas/ChatResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -1223,9 +1542,74 @@
         }
       }
     },
+    "/api/ai/categorize": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Suggest one of the user’s own categories for a record about to be saved",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategorizeInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The suggestion to confirm, or null when there is none",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CategorizeResponse"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in or the access token expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/sign-up": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Create an email/password account and send a verification email",
         "requestBody": {
           "required": true,
@@ -1249,7 +1633,9 @@
                       "$ref": "#/components/schemas/MessageResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -1279,7 +1665,9 @@
     },
     "/api/auth/verify-email": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Verify an email address with the token from the email link",
         "requestBody": {
           "required": true,
@@ -1303,7 +1691,9 @@
                       "$ref": "#/components/schemas/MessageResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -1323,7 +1713,9 @@
     },
     "/api/auth/resend-verification": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Send a new verification email",
         "requestBody": {
           "required": true,
@@ -1347,7 +1739,9 @@
                       "$ref": "#/components/schemas/MessageResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -1367,7 +1761,9 @@
     },
     "/api/auth/forgot-password": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Email a password reset link when the account exists",
         "requestBody": {
           "required": true,
@@ -1391,7 +1787,9 @@
                       "$ref": "#/components/schemas/MessageResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -1411,7 +1809,9 @@
     },
     "/api/auth/reset-password": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Choose a new password with the token from the email link",
         "requestBody": {
           "required": true,
@@ -1435,7 +1835,9 @@
                       "$ref": "#/components/schemas/MessageResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -1455,7 +1857,9 @@
     },
     "/api/auth/sign-in": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Sign in with email and password",
         "requestBody": {
           "required": true,
@@ -1479,7 +1883,9 @@
                       "$ref": "#/components/schemas/UserResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -1529,7 +1935,9 @@
     },
     "/api/auth/google": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Sign in or sign up with a Google ID token",
         "requestBody": {
           "required": true,
@@ -1553,7 +1961,9 @@
                       "$ref": "#/components/schemas/UserResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -1613,7 +2023,9 @@
     },
     "/api/auth/refresh": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Rotate the refresh token and set a new access token",
         "security": [
           {
@@ -1632,7 +2044,9 @@
                       "$ref": "#/components/schemas/UserResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -1652,7 +2066,9 @@
     },
     "/api/auth/sign-out": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Revoke the current refresh token and clear auth cookies",
         "security": [
           {
@@ -1671,7 +2087,9 @@
                       "$ref": "#/components/schemas/MessageResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -1681,7 +2099,9 @@
     },
     "/api/auth/me": {
       "get": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Return the signed-in user",
         "security": [
           {
@@ -1700,7 +2120,9 @@
                       "$ref": "#/components/schemas/UserResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -1720,7 +2142,9 @@
     },
     "/api/auth/settings": {
       "patch": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Update the profile, theme, and AI privacy preferences",
         "security": [
           {
@@ -1749,7 +2173,9 @@
                       "$ref": "#/components/schemas/UserResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -1779,7 +2205,9 @@
     },
     "/api/auth/currency": {
       "put": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Choose the account currency once",
         "security": [
           {
@@ -1808,7 +2236,9 @@
                       "$ref": "#/components/schemas/UserResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -1848,7 +2278,9 @@
     },
     "/api/auth/change-password": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Change the password for the signed-in account",
         "security": [
           {
@@ -1877,7 +2309,9 @@
                       "$ref": "#/components/schemas/MessageResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -1917,7 +2351,9 @@
     },
     "/api/auth/email-change": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Send a verification link to a new email address",
         "security": [
           {
@@ -1946,7 +2382,9 @@
                       "$ref": "#/components/schemas/MessageResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -1996,7 +2434,9 @@
     },
     "/api/auth/email-change/confirm": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Confirm a new email address with the token from the verification link",
         "requestBody": {
           "required": true,
@@ -2020,7 +2460,9 @@
                       "$ref": "#/components/schemas/UserResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -2050,7 +2492,9 @@
     },
     "/api/auth/delete-account": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Permanently delete the signed-in account and all of its data",
         "security": [
           {
@@ -2079,7 +2523,9 @@
                       "$ref": "#/components/schemas/MessageResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -2119,7 +2565,9 @@
     },
     "/api/budgets": {
       "get": {
-        "tags": ["Budgets"],
+        "tags": [
+          "Budgets"
+        ],
         "summary": "Get the overall and per-category budgets with progress for the current period",
         "security": [
           {
@@ -2149,7 +2597,9 @@
                       "$ref": "#/components/schemas/BudgetSummary"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -2179,7 +2629,9 @@
     },
     "/api/budgets/period": {
       "put": {
-        "tags": ["Budgets"],
+        "tags": [
+          "Budgets"
+        ],
         "summary": "Change the shared budget period and convert every existing budget amount",
         "security": [
           {
@@ -2208,7 +2660,9 @@
                       "$ref": "#/components/schemas/BudgetSummary"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -2238,7 +2692,9 @@
     },
     "/api/budgets/overall": {
       "put": {
-        "tags": ["Budgets"],
+        "tags": [
+          "Budgets"
+        ],
         "summary": "Create or replace the overall budget for the current period",
         "security": [
           {
@@ -2267,7 +2723,9 @@
                       "$ref": "#/components/schemas/BudgetSummary"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -2295,7 +2753,9 @@
         }
       },
       "delete": {
-        "tags": ["Budgets"],
+        "tags": [
+          "Budgets"
+        ],
         "summary": "Delete the overall budget",
         "security": [
           {
@@ -2314,7 +2774,9 @@
                       "$ref": "#/components/schemas/BudgetSummary"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -2344,7 +2806,9 @@
     },
     "/api/budgets/categories/{categoryId}": {
       "put": {
-        "tags": ["Budgets"],
+        "tags": [
+          "Budgets"
+        ],
         "summary": "Create or replace a category budget",
         "security": [
           {
@@ -2384,7 +2848,9 @@
                       "$ref": "#/components/schemas/BudgetSummary"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -2422,7 +2888,9 @@
         }
       },
       "delete": {
-        "tags": ["Budgets"],
+        "tags": [
+          "Budgets"
+        ],
         "summary": "Delete a category budget",
         "security": [
           {
@@ -2452,7 +2920,9 @@
                       "$ref": "#/components/schemas/BudgetSummary"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -2482,7 +2952,9 @@
     },
     "/api/budgets/preferences": {
       "put": {
-        "tags": ["Budgets"],
+        "tags": [
+          "Budgets"
+        ],
         "summary": "Choose which budget alert levels are created",
         "security": [
           {
@@ -2511,7 +2983,9 @@
                       "$ref": "#/components/schemas/MessageResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -2541,7 +3015,9 @@
     },
     "/api/alerts": {
       "get": {
-        "tags": ["Alerts"],
+        "tags": [
+          "Alerts"
+        ],
         "summary": "List recent budget alerts and the unread count",
         "security": [
           {
@@ -2560,7 +3036,9 @@
                       "$ref": "#/components/schemas/BudgetAlertList"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -2580,7 +3058,9 @@
     },
     "/api/alerts/read-all": {
       "post": {
-        "tags": ["Alerts"],
+        "tags": [
+          "Alerts"
+        ],
         "summary": "Mark every alert as read",
         "security": [
           {
@@ -2599,7 +3079,9 @@
                       "$ref": "#/components/schemas/MessageResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -2619,7 +3101,9 @@
     },
     "/api/alerts/{id}/read": {
       "post": {
-        "tags": ["Alerts"],
+        "tags": [
+          "Alerts"
+        ],
         "summary": "Mark one alert as read",
         "security": [
           {
@@ -2649,7 +3133,9 @@
                       "$ref": "#/components/schemas/MessageResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -2679,7 +3165,9 @@
     },
     "/api/categories": {
       "get": {
-        "tags": ["Categories"],
+        "tags": [
+          "Categories"
+        ],
         "summary": "List the predefined and custom categories for the signed-in user",
         "security": [
           {
@@ -2698,7 +3186,9 @@
                       "$ref": "#/components/schemas/CategoryListResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -2716,7 +3206,9 @@
         }
       },
       "post": {
-        "tags": ["Categories"],
+        "tags": [
+          "Categories"
+        ],
         "summary": "Create a custom category for the signed-in user",
         "security": [
           {
@@ -2745,7 +3237,9 @@
                       "$ref": "#/components/schemas/CategoryResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -2785,7 +3279,9 @@
     },
     "/api/categories/{id}": {
       "patch": {
-        "tags": ["Categories"],
+        "tags": [
+          "Categories"
+        ],
         "summary": "Rename a custom category",
         "security": [
           {
@@ -2825,7 +3321,9 @@
                       "$ref": "#/components/schemas/CategoryResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -2883,7 +3381,9 @@
         }
       },
       "delete": {
-        "tags": ["Categories"],
+        "tags": [
+          "Categories"
+        ],
         "summary": "Delete a custom category that is not in use",
         "security": [
           {
@@ -2913,7 +3413,9 @@
                       "$ref": "#/components/schemas/MessageResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -2963,7 +3465,9 @@
     },
     "/api/goals": {
       "get": {
-        "tags": ["Goals"],
+        "tags": [
+          "Goals"
+        ],
         "summary": "List the signed-in user savings goals with progress",
         "security": [
           {
@@ -2982,7 +3486,9 @@
                       "$ref": "#/components/schemas/GoalListResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -3000,7 +3506,9 @@
         }
       },
       "post": {
-        "tags": ["Goals"],
+        "tags": [
+          "Goals"
+        ],
         "summary": "Create a savings goal",
         "security": [
           {
@@ -3029,7 +3537,9 @@
                       "$ref": "#/components/schemas/GoalResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -3059,7 +3569,9 @@
     },
     "/api/goals/{id}": {
       "patch": {
-        "tags": ["Goals"],
+        "tags": [
+          "Goals"
+        ],
         "summary": "Update a savings goal",
         "security": [
           {
@@ -3099,7 +3611,9 @@
                       "$ref": "#/components/schemas/GoalResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -3137,7 +3651,9 @@
         }
       },
       "delete": {
-        "tags": ["Goals"],
+        "tags": [
+          "Goals"
+        ],
         "summary": "Delete a savings goal",
         "security": [
           {
@@ -3167,7 +3683,9 @@
                       "$ref": "#/components/schemas/MessageResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -3197,7 +3715,9 @@
     },
     "/api/records": {
       "get": {
-        "tags": ["Records"],
+        "tags": [
+          "Records"
+        ],
         "summary": "List the signed-in user records, including the trash when asked",
         "security": [
           {
@@ -3260,7 +3780,10 @@
           },
           {
             "schema": {
-              "type": ["integer", "null"]
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "required": false,
             "name": "minAmount",
@@ -3268,7 +3791,10 @@
           },
           {
             "schema": {
-              "type": ["integer", "null"]
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "required": false,
             "name": "maxAmount",
@@ -3277,7 +3803,10 @@
           {
             "schema": {
               "type": "string",
-              "enum": ["true", "false"]
+              "enum": [
+                "true",
+                "false"
+              ]
             },
             "required": false,
             "name": "trashed",
@@ -3296,7 +3825,9 @@
                       "$ref": "#/components/schemas/RecordListResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -3324,7 +3855,9 @@
         }
       },
       "post": {
-        "tags": ["Records"],
+        "tags": [
+          "Records"
+        ],
         "summary": "Create an expense or income record",
         "security": [
           {
@@ -3353,7 +3886,9 @@
                       "$ref": "#/components/schemas/RecordResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -3383,7 +3918,9 @@
     },
     "/api/records/{id}": {
       "patch": {
-        "tags": ["Records"],
+        "tags": [
+          "Records"
+        ],
         "summary": "Replace the editable fields of a record",
         "security": [
           {
@@ -3423,7 +3960,9 @@
                       "$ref": "#/components/schemas/RecordResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -3461,7 +4000,9 @@
         }
       },
       "delete": {
-        "tags": ["Records"],
+        "tags": [
+          "Records"
+        ],
         "summary": "Move a record to the trash",
         "security": [
           {
@@ -3491,7 +4032,9 @@
                       "$ref": "#/components/schemas/MessageResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -3521,7 +4064,9 @@
     },
     "/api/records/{id}/restore": {
       "post": {
-        "tags": ["Records"],
+        "tags": [
+          "Records"
+        ],
         "summary": "Restore a record from the trash",
         "security": [
           {
@@ -3551,7 +4096,9 @@
                       "$ref": "#/components/schemas/RecordResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -3581,7 +4128,9 @@
     },
     "/api/recurring": {
       "get": {
-        "tags": ["Recurring"],
+        "tags": [
+          "Recurring"
+        ],
         "summary": "List recurring expenses with due state and the subscription monthly total",
         "security": [
           {
@@ -3611,7 +4160,9 @@
                       "$ref": "#/components/schemas/RecurringListResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -3639,7 +4190,9 @@
         }
       },
       "post": {
-        "tags": ["Recurring"],
+        "tags": [
+          "Recurring"
+        ],
         "summary": "Create a recurring expense",
         "security": [
           {
@@ -3668,7 +4221,9 @@
                       "$ref": "#/components/schemas/RecurringRuleResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -3708,7 +4263,9 @@
     },
     "/api/recurring/{id}": {
       "patch": {
-        "tags": ["Recurring"],
+        "tags": [
+          "Recurring"
+        ],
         "summary": "Update a recurring expense",
         "security": [
           {
@@ -3748,7 +4305,9 @@
                       "$ref": "#/components/schemas/RecurringRuleResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -3786,7 +4345,9 @@
         }
       },
       "delete": {
-        "tags": ["Recurring"],
+        "tags": [
+          "Recurring"
+        ],
         "summary": "Delete a recurring expense",
         "security": [
           {
@@ -3816,7 +4377,9 @@
                       "$ref": "#/components/schemas/MessageResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -3846,7 +4409,9 @@
     },
     "/api/recurring/{id}/confirm": {
       "post": {
-        "tags": ["Recurring"],
+        "tags": [
+          "Recurring"
+        ],
         "summary": "Confirm a due recurring expense and create its record",
         "security": [
           {
@@ -3886,7 +4451,9 @@
                       "$ref": "#/components/schemas/RecurringConfirmResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -3926,7 +4493,9 @@
     },
     "/api/recurring/{id}/skip": {
       "post": {
-        "tags": ["Recurring"],
+        "tags": [
+          "Recurring"
+        ],
         "summary": "Skip a due recurring expense without creating a record",
         "security": [
           {
@@ -3966,7 +4535,9 @@
                       "$ref": "#/components/schemas/RecurringRuleResponse"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -4006,7 +4577,9 @@
     },
     "/api/reports": {
       "get": {
-        "tags": ["Reports"],
+        "tags": [
+          "Reports"
+        ],
         "summary": "Get totals, category spending, daily totals, and the previous-period comparison",
         "security": [
           {
@@ -4045,7 +4618,9 @@
                       "$ref": "#/components/schemas/Report"
                     }
                   },
-                  "required": ["data"]
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -4075,7 +4650,9 @@
     },
     "/api/reports/pdf": {
       "get": {
-        "tags": ["Reports"],
+        "tags": [
+          "Reports"
+        ],
         "summary": "Download the report as a PDF for the requested date range",
         "security": [
           {

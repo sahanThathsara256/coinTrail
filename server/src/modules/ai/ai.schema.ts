@@ -1,4 +1,5 @@
 import { z } from '../../openapi/zod.js'
+import { recordTypeSchema } from '../categories/categories.schema.js'
 
 export const chatToolNameSchema = z
   .enum(['spending_by_category', 'income_vs_expense', 'top_expenses', 'search_records'])
@@ -50,6 +51,34 @@ export const chatResponseSchema = z
   })
   .openapi('ChatResponse')
 
+export const suggestionSourceSchema = z.enum(['AI', 'KEYWORD']).openapi('SuggestionSource')
+
+export const categorySuggestionSchema = z
+  .object({
+    categoryId: z.string(),
+    categoryName: z.string(),
+    source: suggestionSourceSchema,
+  })
+  .openapi('CategorySuggestion')
+
+export const categorizeInputSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Enter a title.').max(120, 'Use 120 characters or fewer.'),
+    description: z.string().trim().max(500, 'Use 500 characters or fewer.').optional().nullable(),
+    type: recordTypeSchema,
+  })
+  .openapi('CategorizeInput')
+
+export const categorizeResponseSchema = z
+  .object({
+    suggestion: categorySuggestionSchema.nullable(),
+  })
+  .openapi('CategorizeResponse')
+
 export type ChatInput = z.infer<typeof chatInputSchema>
 export type ChatMessageInput = z.infer<typeof chatMessageSchema>
 export type ChatResponse = z.infer<typeof chatResponseSchema>
+export type SuggestionSource = z.infer<typeof suggestionSourceSchema>
+export type CategorySuggestion = z.infer<typeof categorySuggestionSchema>
+export type CategorizeInput = z.infer<typeof categorizeInputSchema>
+export type CategorizeResponse = z.infer<typeof categorizeResponseSchema>

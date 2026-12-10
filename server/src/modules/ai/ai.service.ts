@@ -85,7 +85,7 @@ function systemPrompt(input: ChatInput, currency: string): string {
   ].join('\n')
 }
 
-async function consumeAiRequest(userId: string): Promise<void> {
+export async function consumeAiRequest(userId: string): Promise<void> {
   const day = parseDateOnly(todayDateOnly())
   const usage = await prisma.aiUsage.upsert({
     where: { userId_day: { userId, day } },

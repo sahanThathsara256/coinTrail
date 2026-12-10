@@ -4,7 +4,7 @@ import express from 'express'
 import helmet from 'helmet'
 import { pinoHttp } from 'pino-http'
 import swaggerUi from 'swagger-ui-express'
-import { chatRouter } from './modules/ai/ai.routes.js'
+import { categorizeRouter, chatRouter } from './modules/ai/ai.routes.js'
 import { authRouter } from './modules/auth/auth.routes.js'
 import { budgetsRouter, alertsRouter } from './modules/budgets/budgets.routes.js'
 import { categoriesRouter } from './modules/categories/categories.routes.js'
@@ -56,6 +56,7 @@ export function createApp() {
   app.use('/api/recurring', recurringRouter)
   app.use('/api/reports', reportsRouter)
   app.use('/api/chat', chatRouter)
+  app.use('/api/ai', categorizeRouter)
 
   const openApiDocument = buildOpenApiDocument()
   app.get('/openapi.json', (_req, res) => {
