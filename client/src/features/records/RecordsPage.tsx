@@ -29,7 +29,7 @@ import {
 } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDeferredValue, useMemo, useState } from 'react'
-import type { Record, RecordInput, RecordType } from '../../api/generated'
+import type { Record, RecordInput, RecordType, RecordWarning } from '../../api/generated'
 import { ApiError } from '../../shared/api'
 import { AppShell } from '../../shared/AppShell'
 import { Money } from '../../shared/Money'
@@ -107,6 +107,7 @@ export function RecordsPage() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Record | null>(null)
   const [undoRecord, setUndoRecord] = useState<Record | null>(null)
+  const [warnings, setWarnings] = useState<RecordWarning[]>([])
 
   const deferredSearch = useDeferredValue(search)
 
@@ -141,12 +142,22 @@ export function RecordsPage() {
   }
 
   const saveMutation = useMutation({
-    mutationFn: ({ id, input }: { id?: string; input: RecordInput }) =>
-      id ? updateRecord(id, input) : createRecord(input),
-    onSuccess: () => {
+    // Only creating a record can surface the unusual spending and duplicate
+    // warnings; editing returns none and clears any that are still on screen.
+    mutationFn: async ({ id, input }: { id?: string; input: RecordInput }) => {
+      if (id) {
+        await updateRecord(id, input)
+        return []
+      }
+
+      const created = await createRecord(input)
+      return created.data.warnings
+    },
+    onSuccess: (warnings) => {
       invalidateRecords()
       setDialogOpen(false)
       setEditing(null)
+      setWarnings(warnings)
     },
   })
 
@@ -212,6 +223,20 @@ export function RecordsPage() {
           Add record
         </Button>
       </Stack>
+
+      {warnings.length > 0 ? (
+        <Stack spacing={1} sx={{ mb: 3 }}>
+          {warnings.map((warning, index) => (
+            <Alert
+              key={`${warning.type}-${index}`}
+              severity="warning"
+              onClose={() => setWarnings((current) => current.filter((_, i) => i !== index))}
+            >
+              {warning.message}
+            </Alert>
+          ))}
+        </Stack>
+      ) : null}
 
       <Paper sx={{ p: 2, mb: 3 }}>
         <Box

@@ -50,43 +50,45 @@ interface AppPalette {
 
 const palettes: Record<PaletteMode, AppPalette> = {
   light: {
-    page: '#F4F6FA',
+    page: '#FAF8F4',
     surface: '#FFFFFF',
-    textPrimary: '#1B2433',
-    textSecondary: '#586274',
-    primary: '#1D5FD0',
+    textPrimary: '#181A1F',
+    textSecondary: '#626773',
+    primary: '#D04608',
     onPrimary: '#FFFFFF',
-    border: '#D5DBE5',
+    border: '#EAE6DF',
     error: '#C62828',
-    success: '#1B7F46',
-    warning: '#A65F00',
-    info: '#0B6B94',
-    income: '#1B7F46',
-    expense: '#B73E1F',
-    inputBorder: '#808A9C',
-    chart: ['#1D5FD0', '#D17B00', '#1B7F46', '#B73E1F', '#8250C4', '#0B87A8', '#B8386B', '#6B7280'],
+    success: '#15803D',
+    warning: '#B45309',
+    info: '#0E74C8',
+    income: '#0E74C8',
+    expense: '#D04608',
+    inputBorder: '#8A867E',
+    chart: ['#EA580C', '#1683E2', '#16A34A', '#D97706', '#7C3AED', '#0D9488', '#DB2777', '#6B7280'],
   },
   dark: {
-    page: '#0E1420',
-    surface: '#161E2D',
-    textPrimary: '#E7ECF4',
-    textSecondary: '#9FABBD',
-    primary: '#7DA9FF',
-    onPrimary: '#0E1420',
-    border: '#2A3447',
+    page: '#121110',
+    surface: '#1C1A18',
+    textPrimary: '#F4F1EC',
+    textSecondary: '#B2ABA0',
+    primary: '#FB923C',
+    onPrimary: '#1A120B',
+    border: '#2E2A25',
     error: '#FF8F85',
-    success: '#5FD08D',
-    warning: '#F0B24B',
-    info: '#63C5EE',
-    income: '#5FD08D',
-    expense: '#FF9B78',
-    inputBorder: '#667389',
-    chart: ['#7DA9FF', '#F0B24B', '#5FD08D', '#FF9B78', '#C3A1FF', '#63C5EE', '#F08BB4', '#A3ADBC'],
+    success: '#4ADE80',
+    warning: '#FBBF24',
+    info: '#60A5FA',
+    income: '#60A5FA',
+    expense: '#FB923C',
+    inputBorder: '#7A7267',
+    chart: ['#FB923C', '#60A5FA', '#4ADE80', '#FBBF24', '#A78BFA', '#2DD4BF', '#F472B6', '#A1A1AA'],
   },
 }
 
 export function createAppTheme(mode: PaletteMode) {
   const colors = palettes[mode]
+  const cardShadow =
+    mode === 'light' ? '0 1px 3px rgba(24, 26, 31, 0.04)' : '0 1px 3px rgba(0, 0, 0, 0.25)'
 
   return createTheme({
     palette: {
@@ -104,33 +106,33 @@ export function createAppTheme(mode: PaletteMode) {
       inputBorder: colors.inputBorder,
       chart: [...colors.chart],
     },
-    shape: { borderRadius: 6 },
+    shape: { borderRadius: 8 },
     typography: {
       fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
       fontFamilyMono: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
       h1: {
-        fontSize: 'clamp(2.5rem, 6vw, 3.75rem)',
-        lineHeight: 1.05,
+        fontSize: 'clamp(2.25rem, 5vw, 3.25rem)',
+        lineHeight: 1.08,
         fontWeight: 700,
-        letterSpacing: '-0.03em',
+        letterSpacing: '-0.025em',
       },
       h2: {
-        fontSize: 'clamp(1.75rem, 3vw, 2.25rem)',
+        fontSize: 'clamp(1.625rem, 3vw, 2.125rem)',
         lineHeight: 1.15,
         fontWeight: 700,
         letterSpacing: '-0.02em',
       },
-      h3: { fontSize: '1.5rem', lineHeight: 1.25, fontWeight: 600 },
-      h4: { fontSize: '1.25rem', lineHeight: 1.3, fontWeight: 600 },
-      h5: { fontSize: '1.125rem', lineHeight: 1.35, fontWeight: 600 },
-      h6: { fontSize: '1rem', lineHeight: 1.4, fontWeight: 600 },
+      h3: { fontSize: '1.25rem', lineHeight: 1.25, fontWeight: 700, letterSpacing: '-0.015em' },
+      h4: { fontSize: '1.125rem', lineHeight: 1.3, fontWeight: 600, letterSpacing: '-0.01em' },
+      h5: { fontSize: '1.0625rem', lineHeight: 1.35, fontWeight: 600 },
+      h6: { fontSize: '0.95rem', lineHeight: 1.4, fontWeight: 600 },
       subtitle1: { fontSize: '1rem', lineHeight: 1.5, fontWeight: 600 },
       subtitle2: { fontSize: '0.875rem', lineHeight: 1.5, fontWeight: 600 },
-      body1: { fontSize: '1rem', lineHeight: 1.6 },
-      body2: { fontSize: '0.875rem', lineHeight: 1.6 },
-      button: { fontSize: '0.9375rem', fontWeight: 600 },
-      caption: { fontSize: '0.75rem', lineHeight: 1.5 },
-      overline: { fontSize: '0.75rem', lineHeight: 1.5, fontWeight: 700, letterSpacing: '0.12em' },
+      body1: { fontSize: '0.975rem', lineHeight: 1.6 },
+      body2: { fontSize: '0.875rem', lineHeight: 1.55 },
+      button: { fontSize: '0.9375rem', fontWeight: 600, textTransform: 'none' },
+      caption: { fontSize: '0.75rem', lineHeight: 1.45 },
+      overline: { fontSize: '0.75rem', lineHeight: 1.5, fontWeight: 700, letterSpacing: '0.1em' },
     },
     components: {
       MuiCssBaseline: {
@@ -152,7 +154,7 @@ export function createAppTheme(mode: PaletteMode) {
         defaultProps: { elevation: 0, color: 'inherit' },
         styleOverrides: {
           root: ({ theme }) => ({
-            backgroundColor: alpha(theme.palette.background.paper, 0.9),
+            backgroundColor: alpha(theme.palette.background.paper, 0.94),
             backgroundImage: 'none',
             borderBottom: `1px solid ${theme.palette.divider}`,
             backdropFilter: 'blur(12px)',
@@ -160,6 +162,7 @@ export function createAppTheme(mode: PaletteMode) {
         },
       },
       MuiPaper: {
+        defaultProps: { elevation: 0 },
         styleOverrides: {
           root: { backgroundImage: 'none' },
         },
@@ -167,8 +170,9 @@ export function createAppTheme(mode: PaletteMode) {
       MuiCard: {
         styleOverrides: {
           root: ({ theme }) => ({
-            borderRadius: 12,
+            borderRadius: 14,
             border: `1px solid ${theme.palette.divider}`,
+            boxShadow: cardShadow,
           }),
         },
       },
@@ -181,26 +185,63 @@ export function createAppTheme(mode: PaletteMode) {
         defaultProps: { disableElevation: true },
         styleOverrides: {
           root: {
-            minHeight: 44,
-            borderRadius: 6,
-            paddingInline: 20,
+            minHeight: 42,
+            borderRadius: 8,
+            paddingInline: 18,
+            textTransform: 'none',
           },
           sizeLarge: {
-            minHeight: 48,
-            paddingInline: 28,
-            fontSize: '1rem',
+            minHeight: 46,
+            paddingInline: 24,
+            fontSize: '0.975rem',
           },
         },
       },
       MuiChip: {
         styleOverrides: {
-          root: { borderRadius: 6, fontWeight: 500 },
+          root: { borderRadius: 8, fontWeight: 500 },
+        },
+      },
+      MuiListItemButton: {
+        styleOverrides: {
+          root: ({ theme }) => ({
+            borderRadius: 10,
+            color: theme.palette.text.secondary,
+            '& .MuiListItemIcon-root': {
+              color: theme.palette.text.secondary,
+            },
+            '& .MuiListItemText-primary': {
+              fontSize: '0.9125rem',
+              fontWeight: 500,
+            },
+            '&:hover': {
+              backgroundColor: alpha(theme.palette.primary.main, 0.06),
+              color: theme.palette.text.primary,
+              '& .MuiListItemIcon-root': {
+                color: theme.palette.text.primary,
+              },
+            },
+            '&.Mui-selected': {
+              backgroundColor: alpha(theme.palette.primary.main, 0.12),
+              color: theme.palette.primary.main,
+              '& .MuiListItemIcon-root': {
+                color: theme.palette.primary.main,
+              },
+              '& .MuiListItemText-primary': {
+                fontWeight: 600,
+              },
+              '&:hover': {
+                backgroundColor: alpha(theme.palette.primary.main, 0.16),
+              },
+            },
+          }),
         },
       },
       MuiOutlinedInput: {
         styleOverrides: {
           notchedOutline: ({ theme }) => ({ borderColor: theme.palette.inputBorder }),
           root: ({ theme }) => ({
+            borderRadius: 8,
             '&:hover .MuiOutlinedInput-notchedOutline': {
               borderColor: theme.palette.text.secondary,
             },

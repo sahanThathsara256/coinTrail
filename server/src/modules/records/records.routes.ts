@@ -29,9 +29,9 @@ recordsRouter.get('/', requireAuth, async (req, res) => {
 
 recordsRouter.post('/', requireAuth, async (req, res) => {
   const input = recordInputSchema.parse(req.body)
-  const record = await createRecord(requireUser(req).id, input)
+  const { record, warnings } = await createRecord(requireUser(req), input)
 
-  res.status(201).json({ data: { record } })
+  res.status(201).json({ data: { record, warnings } })
 })
 
 recordsRouter.patch('/:id', requireAuth, async (req, res) => {
@@ -74,11 +74,15 @@ registry.registerPath({
   method: 'post',
   path: '/api/records',
   tags: ['Records'],
-  summary: 'Create an expense or income record',
+  summary:
+    'Create an expense or income record, with unusual spending and duplicate warnings when they apply',
   security: [{ cookieAuth: [] }],
   request: { body: jsonBody(recordInputSchema) },
   responses: {
-    201: successResponse('Record created', recordResponseSchema),
+    201: successResponse(
+      'Record created, with any warnings for the user',
+      recordCreateResponseSchema,
+    ),
     400: errorResponse('The input failed validation or the category does not belong to the user'),
     401: errorResponse('Not signed in or the access token expired'),
   },

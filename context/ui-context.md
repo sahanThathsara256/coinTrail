@@ -75,7 +75,7 @@ Rules:
 
 ## Layout Patterns
 
-- App shell on desktop: a fixed-width left sidebar with the page links, separated by a border. A top bar holds the page title, the time period selector, the alerts bell, and the user menu. Pages: Dashboard, Records, Budgets, Goals, Recurring and Subscriptions, Reports, Chat, Settings.
+- App shell on desktop: a collapsible left sidebar (260px expanded, 72px collapsed, desktop only) with the page links, separated by a border; the chosen state persists per browser. A top bar holds the page title, the time period selector, the alerts bell, and the user menu. Pages: Dashboard, Records, Budgets, Goals, Recurring and Subscriptions, Reports, Chat, Settings.
 - App shell on phones: a bottom navigation bar with the main pages and a "More" item for the rest. The top bar shows the title and the alerts bell.
 - Time period selector: in the top bar on desktop, and a compact chip below the top bar on phones. It is shown only on the pages it affects: Dashboard, Records, Reports, and Chat.
 - Records: a table on desktop, and a list of cards on phones. Each card shows the title, category, date, and amount.

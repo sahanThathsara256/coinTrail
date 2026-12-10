@@ -72,7 +72,10 @@ async function unusualSpendingWarning(
  * descriptions look like an accidental repeat and writes the warning text.
  * When AI is unavailable the rule-based message is used so saving still works.
  */
-async function duplicateWarning(user: PublicUser, input: RecordInput): Promise<RecordWarning | null> {
+async function duplicateWarning(
+  user: PublicUser,
+  input: RecordInput,
+): Promise<RecordWarning | null> {
   if (input.type !== 'EXPENSE') {
     return null
   }
@@ -123,7 +126,10 @@ export async function checkRecordWarnings(
   input: RecordInput,
   category: Category,
 ): Promise<RecordWarning[]> {
-  const warnings = await Promise.all([unusualSpendingWarning(user, input, category), duplicateWarning(user, input)])
+  const warnings = await Promise.all([
+    unusualSpendingWarning(user, input, category),
+    duplicateWarning(user, input),
+  ])
 
   return warnings.filter((warning) => warning !== null)
 }

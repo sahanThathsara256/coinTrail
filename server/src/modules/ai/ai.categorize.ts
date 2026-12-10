@@ -3,11 +3,7 @@ import type { Category } from '../../generated/prisma/client.js'
 import { prisma } from '../../shared/prisma.js'
 import type { PublicUser } from '../auth/auth.schema.js'
 import { ensureDefaultCategories } from '../categories/categories.service.js'
-import {
-  completeWithProviders,
-  extractJsonObject,
-  type AiChatMessage,
-} from './ai.providers.js'
+import { completeWithProviders, extractJsonObject, type AiChatMessage } from './ai.providers.js'
 import type { CategorizeInput, CategorySuggestion } from './ai.schema.js'
 import { consumeAiRequest } from './ai.service.js'
 

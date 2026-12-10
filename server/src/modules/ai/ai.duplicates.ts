@@ -1,10 +1,6 @@
 import { z } from 'zod'
 import type { PublicUser } from '../auth/auth.schema.js'
-import {
-  completeWithProviders,
-  extractJsonObject,
-  type AiChatMessage,
-} from './ai.providers.js'
+import { completeWithProviders, extractJsonObject, type AiChatMessage } from './ai.providers.js'
 import { consumeAiRequest } from './ai.service.js'
 import { formatMinorUnits } from './ai.tools.js'
 
@@ -90,9 +86,8 @@ export async function judgeDuplicate(
 
   let content: string
   try {
-    content = (
-      await completeWithProviders(duplicateMessages(record, existing, user.currency))
-    ).content
+    content = (await completeWithProviders(duplicateMessages(record, existing, user.currency)))
+      .content
   } catch {
     return null
   }

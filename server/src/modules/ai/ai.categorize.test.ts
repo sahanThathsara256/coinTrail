@@ -8,7 +8,8 @@ import { hasTestDatabase, resetDatabase } from '../../test/db.js'
 import { clearMailbox, latestVerificationToken } from '../../test/mailbox.js'
 import { completeWithProviders } from './ai.providers.js'
 
-vi.mock('./ai.providers.js', () => ({
+vi.mock('./ai.providers.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./ai.providers.js')>()),
   completeWithProviders: vi.fn(),
 }))
 

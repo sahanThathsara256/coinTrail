@@ -11,7 +11,7 @@ interface SummaryTileProps {
 
 function SummaryTile({ label, amount, tone }: SummaryTileProps) {
   return (
-    <Paper variant="outlined" sx={{ minWidth: 0, p: 1.25, borderRadius: 2 }}>
+    <Paper variant="outlined" sx={{ minWidth: 0, p: 1.25, borderRadius: 2.5 }}>
       <Typography component="div" variant="caption" color="text.secondary" noWrap>
         {label}
       </Typography>
@@ -53,21 +53,23 @@ export function DashboardPreview() {
         Spending by category
       </Typography>
 
-      <Box sx={{ height: 168, mt: 0.5 }}>
+      <Box sx={{ position: 'relative', height: 176, mt: 0.5 }}>
         <ResponsiveContainer
           width="100%"
           height="100%"
-          initialDimension={{ width: 320, height: 168 }}
+          initialDimension={{ width: 320, height: 176 }}
         >
           <PieChart accessibilityLayer>
             <Pie
               data={[...sampleSpending]}
               dataKey="amount"
               nameKey="category"
-              innerRadius="58%"
+              innerRadius="62%"
               outerRadius="88%"
-              paddingAngle={2}
-              stroke="none"
+              paddingAngle={3}
+              cornerRadius={4}
+              stroke={theme.palette.background.paper}
+              strokeWidth={2}
               isAnimationActive={false}
             >
               {sampleSpending.map((item, index) => (
@@ -76,6 +78,28 @@ export function DashboardPreview() {
             </Pie>
           </PieChart>
         </ResponsiveContainer>
+        <Box
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            pointerEvents: 'none',
+          }}
+        >
+          <Money
+            minorUnits={sampleExpenses}
+            currency="USD"
+            showSign={false}
+            variant="subtitle2"
+            sx={{ fontWeight: 700 }}
+          />
+          <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.6875rem' }}>
+            Total Spent
+          </Typography>
+        </Box>
       </Box>
 
       <Box

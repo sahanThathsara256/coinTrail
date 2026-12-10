@@ -1,4 +1,6 @@
 import ChatBubbleOutlineOutlinedIcon from '@mui/icons-material/ChatBubbleOutlineOutlined'
+import ChevronLeftOutlinedIcon from '@mui/icons-material/ChevronLeftOutlined'
+import ChevronRightOutlinedIcon from '@mui/icons-material/ChevronRightOutlined'
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined'
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined'
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined'
@@ -26,6 +28,8 @@ import {
   Toolbar,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material'
 import { useState, type ReactNode } from 'react'
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom'
@@ -34,6 +38,7 @@ import { AlertsBell } from '../features/alerts/AlertsBell'
 import { DueRecurringDialog } from '../features/recurring/DueRecurringDialog'
 import { Logo } from './Logo'
 import { TimePeriodSelector } from './TimePeriodSelector'
+import { useSidebarCollapsed } from './use-sidebar-collapsed'
 
 interface AppShellProps {
   title: string
@@ -52,6 +57,9 @@ const navigation = [
 
 const periodPages = ['/dashboard', '/records', '/reports', '/chat']
 
+const SIDEBAR_WIDTH = 260
+const SIDEBAR_COLLAPSED_WIDTH = 72
+
 const settingsItem = {
   label: 'Settings',
   to: '/settings',
@@ -65,6 +73,9 @@ export function AppShell({ title, children }: AppShellProps) {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const theme = useTheme()
+  const reduceMotion = useMediaQuery('@media (prefers-reduced-motion: reduce)')
+  const { collapsed, toggleCollapsed } = useSidebarCollapsed()
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
 
   const handleSignOut = () => {
@@ -76,56 +87,102 @@ export function AppShell({ title, children }: AppShellProps) {
   const navigationTarget = (to: string) => ({ pathname: to, search: location.search })
   const showPeriodSelector = periodPages.includes(location.pathname)
 
+  const sidebarWidth = collapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_WIDTH
+  const widthTransition = reduceMotion
+    ? 'none'
+    : theme.transitions.create('width', { duration: theme.transitions.duration.standard })
+
   return (
-    <Box sx={{ minHeight: '100vh', backgroundColor: 'background.default' }}>
+    <Box
+      sx={{ minHeight: '100vh', display: { md: 'flex' }, backgroundColor: 'background.default' }}
+    >
       <Box
         component="nav"
         aria-label="Main navigation"
         sx={{
-          display: { xs: 'none', md: 'block' },
-          position: 'fixed',
+          display: { xs: 'none', md: 'flex' },
+          flexDirection: 'column',
+          position: 'sticky',
           top: 0,
-          bottom: 0,
-          left: 0,
-          width: 240,
+          height: '100vh',
+          flexShrink: 0,
+          overflowX: 'hidden',
+          overflowY: 'auto',
+          width: `${sidebarWidth}px`,
+          transition: widthTransition,
           borderRight: 1,
           borderColor: 'divider',
           backgroundColor: 'background.paper',
         }}
       >
-        <Box sx={{ p: 2.5 }}>
-          <Logo />
-        </Box>
+        <Stack
+          direction={collapsed ? 'column' : 'row'}
+          spacing={collapsed ? 1 : 0}
+          sx={{
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexShrink: 0,
+            px: 2,
+            py: 2,
+          }}
+        >
+          <Logo showText={!collapsed} />
+          <IconButton
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+            color="inherit"
+            size="small"
+          >
+            {collapsed ? <ChevronRightOutlinedIcon /> : <ChevronLeftOutlinedIcon />}
+          </IconButton>
+        </Stack>
         <Divider />
-        <List sx={{ px: 1.5, py: 2 }}>
+        <List sx={{ flexGrow: 1, px: collapsed ? 1 : 1.5, py: 2 }}>
           {navigation.map((item) => (
-            <ListItemButton
-              key={item.to}
-              component={RouterLink}
-              to={navigationTarget(item.to)}
-              selected={location.pathname === item.to}
-              sx={{ borderRadius: 1.5, mb: 0.5 }}
-            >
-              <ListItemIcon sx={{ minWidth: 40 }}>{item.icon}</ListItemIcon>
-              <ListItemText primary={item.label} />
-            </ListItemButton>
+            <Tooltip key={item.to} title={collapsed ? item.label : ''} placement="right">
+              <ListItemButton
+                component={RouterLink}
+                to={navigationTarget(item.to)}
+                selected={location.pathname === item.to}
+                sx={{
+                  justifyContent: collapsed ? 'center' : 'flex-start',
+                  px: collapsed ? 1 : undefined,
+                  borderRadius: 1.5,
+                  mb: 0.5,
+                }}
+              >
+                <ListItemIcon sx={{ minWidth: 40, justifyContent: 'center' }}>
+                  {item.icon}
+                </ListItemIcon>
+                {!collapsed ? <ListItemText primary={item.label} /> : null}
+              </ListItemButton>
+            </Tooltip>
           ))}
         </List>
         <Divider />
-        <List sx={{ px: 1.5, py: 2 }}>
-          <ListItemButton
-            component={RouterLink}
-            to={navigationTarget(settingsItem.to)}
-            selected={location.pathname === settingsItem.to}
-            sx={{ borderRadius: 1.5 }}
-          >
-            <ListItemIcon sx={{ minWidth: 40 }}>{settingsItem.icon}</ListItemIcon>
-            <ListItemText primary={settingsItem.label} />
-          </ListItemButton>
+        <List sx={{ px: collapsed ? 1 : 1.5, py: 2 }}>
+          <Tooltip title={collapsed ? settingsItem.label : ''} placement="right">
+            <ListItemButton
+              component={RouterLink}
+              to={navigationTarget(settingsItem.to)}
+              selected={location.pathname === settingsItem.to}
+              sx={{
+                justifyContent: collapsed ? 'center' : 'flex-start',
+                px: collapsed ? 1 : undefined,
+                borderRadius: 1.5,
+              }}
+            >
+              <ListItemIcon sx={{ minWidth: 40, justifyContent: 'center' }}>
+                {settingsItem.icon}
+              </ListItemIcon>
+              {!collapsed ? <ListItemText primary={settingsItem.label} /> : null}
+            </ListItemButton>
+          </Tooltip>
         </List>
       </Box>
 
-      <Box sx={{ ml: { md: '240px' }, pb: { xs: 8, md: 0 } }}>
+      <Box sx={{ flex: { md: 1 }, minWidth: 0, pb: { xs: 8, md: 0 } }}>
         <AppBar position="sticky" component="header">
           <Toolbar
             sx={{

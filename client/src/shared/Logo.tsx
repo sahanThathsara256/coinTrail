@@ -2,7 +2,12 @@ import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined'
 import { Box, Typography } from '@mui/material'
 import { Link as RouterLink } from 'react-router-dom'
 
-export function Logo() {
+interface LogoProps {
+  /** Set to false to render only the logo mark, for example in a collapsed sidebar. */
+  showText?: boolean
+}
+
+export function Logo({ showText = true }: LogoProps) {
   return (
     <Box
       component={RouterLink}
@@ -11,6 +16,7 @@ export function Logo() {
       sx={{
         display: 'inline-flex',
         alignItems: 'center',
+        justifyContent: 'center',
         gap: 1,
         color: 'text.primary',
         textDecoration: 'none',
@@ -31,16 +37,24 @@ export function Logo() {
           borderRadius: '50%',
           backgroundColor: 'primary.main',
           color: 'primary.contrastText',
+          flexShrink: 0,
         }}
       >
         <SavingsOutlinedIcon aria-hidden sx={{ fontSize: 22 }} />
       </Box>
-      <Typography
-        component="span"
-        sx={{ fontSize: '1.15rem', fontWeight: 700, letterSpacing: '-0.01em' }}
-      >
-        CoinTrail
-      </Typography>
+      {showText ? (
+        <Typography
+          component="span"
+          sx={{
+            fontSize: '1.15rem',
+            fontWeight: 700,
+            letterSpacing: '-0.01em',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          CoinTrail
+        </Typography>
+      ) : null}
     </Box>
   )
 }

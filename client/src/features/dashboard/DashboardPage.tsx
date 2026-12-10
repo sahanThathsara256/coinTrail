@@ -271,7 +271,6 @@ export function DashboardPage() {
           </Stack>
         </Stack>
       </Paper>
-
     </AppShell>
   )
 }

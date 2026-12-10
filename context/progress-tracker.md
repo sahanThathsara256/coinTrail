@@ -5,10 +5,10 @@ Update this file after every meaningful implementation change.
 ## Current Phase
 
 - Authentication, records, budgets (including alerts), savings goals, recurring expenses and
-  subscriptions, reports (including the time period and dashboard charts), settings, chat, and
-  auto-categorize are complete. CSV import and export is deferred by decision. Next: the remaining
-  AI features around records (natural language entry, insights, receipt scanning, unusual and
-  duplicate detection).
+  subscriptions, reports (including the time period and dashboard charts), settings, chat,
+  auto-categorize, and the unusual spending and duplicate warnings are complete. CSV import and
+  export is deferred by decision. Next: the remaining AI features around records (natural language
+  entry, insights, receipt scanning).
 
 ## Current Goal
 
@@ -244,6 +244,44 @@ Update this file after every meaningful implementation change.
     asked about again. The suggestion shows as an info alert ("AI suggests Food." or "Suggested
     category: Food.") with a Use action and a dismiss button; using it is the user's confirmation,
     so nothing is ever saved from AI without confirmation (invariant 5).
+- Collapsible desktop sidebar (2026-12-10):
+  - `client/src/shared/use-sidebar-collapsed.ts` holds the state: it reads and writes
+    `cointrail.sidebar.collapsed` in localStorage wrapped in try/catch and starts expanded when
+    storage fails.
+  - The AppShell sidebar collapses between 260px and 72px: expanded shows the logo mark and
+    "CoinTrail" text plus the menu labels; collapsed shows only the mark and centered icons with a
+    right-placed tooltip per item. Items, order, the active highlight, the divider, and the
+    Settings entry at the bottom are unchanged, and links keep the URL time period.
+  - The toggle sits in the sidebar header with `aria-label` "Collapse sidebar" / "Expand sidebar"
+    and `aria-expanded`; it uses ChevronLeft/ChevronRight outlined icons. Width animates through
+    `theme.transitions`, disabled when `prefers-reduced-motion` is set.
+  - The content column is now a flex sibling of a sticky sidebar, so it fills the space without a
+    fixed left margin. The sidebar is still desktop-only (`md` up); phones keep the bottom
+    navigation. `Logo` gained an optional `showText` prop (defaults to true) used by the collapsed
+    header; landing and auth pages are unaffected.
+  - Tests: `client/src/shared/AppShell.test.tsx` covers the default expanded state, the toggle and
+    aria-label changes, collapsed labels and tooltips, and localStorage persistence including the
+    read-failure fallback.
+- Unusual spending and duplicate detection (2026-12-10):
+  - `POST /api/records` now returns `{ record, warnings }` where warnings is
+    `{ type: 'UNUSUAL_SPENDING' | 'DUPLICATE', message }[]`. The checks run before the write, are
+    never stored, and never block saving; editing a record does not run them.
+  - Unusual spending (`server/src/modules/records/records.warnings.ts`): a pure backend rule with
+    no AI call. An expense warns when it is more than 3 times the user's average expense in the
+    same category; the average covers the user's own non-deleted records saved before this one, so
+    a first expense in a category never warns.
+  - Duplicate detection: backend rules find the candidate — the same title (case-insensitive), the
+    same amount, and the exact same date, expenses only. The AI (`ai.judgeDuplicate` in the `ai`
+    module) only judges whether the descriptions look like an accidental repeat and writes the
+    warning text, sending only title, description, formatted amount, and date.
+  - When AI is off, the daily limit was reached, or every provider failed, the duplicate still
+    warns with the rule-based message, so saving always works and the feature never blocks a
+    record on AI. When the AI says the records are not duplicates, no warning is shown.
+  - Client: after saving, the records page shows one dismissible warning-coloured alert per
+    warning; creating another record replaces them, editing clears them.
+  - Tests: 12 server tests (rule thresholds, category/user scoping of the average, trash
+    exclusion, AI confirm/reject/off/limit/failure paths, privacy of the prompt, case-insensitive
+    titles, income exclusion) and 2 client tests (warnings shown after save, none without).
 
 ## In Progress
 

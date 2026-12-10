@@ -282,9 +282,17 @@ export type Record = {
   updatedAt: string
 }
 
-export type RecordResponse = {
+export type RecordCreateResponse = {
   record: Record
+  warnings: Array<RecordWarning>
 }
+
+export type RecordWarning = {
+  type: RecordWarningType
+  message: string
+}
+
+export type RecordWarningType = 'UNUSUAL_SPENDING' | 'DUPLICATE'
 
 export type RecordInput = {
   title: string
@@ -295,6 +303,10 @@ export type RecordInput = {
   type: RecordType
   date: string
   categoryId: string
+}
+
+export type RecordResponse = {
+  record: Record
 }
 
 export type RecurringListResponse = {
@@ -1661,10 +1673,10 @@ export type PostApiRecordsError = PostApiRecordsErrors[keyof PostApiRecordsError
 
 export type PostApiRecordsResponses = {
   /**
-   * Record created
+   * Record created, with any warnings for the user
    */
   201: {
-    data: RecordResponse
+    data: RecordCreateResponse
   }
 }
 

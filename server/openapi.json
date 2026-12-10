@@ -831,14 +831,36 @@
           "updatedAt"
         ]
       },
-      "RecordResponse": {
+      "RecordCreateResponse": {
         "type": "object",
         "properties": {
           "record": {
             "$ref": "#/components/schemas/Record"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordWarning"
+            }
           }
         },
-        "required": ["record"]
+        "required": ["record", "warnings"]
+      },
+      "RecordWarning": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/RecordWarningType"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "message"]
+      },
+      "RecordWarningType": {
+        "type": "string",
+        "enum": ["UNUSUAL_SPENDING", "DUPLICATE"]
       },
       "RecordInput": {
         "type": "object",
@@ -882,6 +904,15 @@
           }
         },
         "required": ["title", "amount", "type", "date", "categoryId"]
+      },
+      "RecordResponse": {
+        "type": "object",
+        "properties": {
+          "record": {
+            "$ref": "#/components/schemas/Record"
+          }
+        },
+        "required": ["record"]
       },
       "RecurringListResponse": {
         "type": "object",
@@ -3430,7 +3461,7 @@
       },
       "post": {
         "tags": ["Records"],
-        "summary": "Create an expense or income record",
+        "summary": "Create an expense or income record, with unusual spending and duplicate warnings when they apply",
         "security": [
           {
             "cookieAuth": []
@@ -3448,14 +3479,14 @@
         },
         "responses": {
           "201": {
-            "description": "Record created",
+            "description": "Record created, with any warnings for the user",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/RecordResponse"
+                      "$ref": "#/components/schemas/RecordCreateResponse"
                     }
                   },
                   "required": ["data"]
