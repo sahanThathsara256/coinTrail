@@ -137,7 +137,7 @@ describe('RecordDialog category suggestion', () => {
     mockApi({ categorize: aiSuggestion })
     renderDialog()
 
-    fireEvent.change(screen.getByLabelText('Title'), {
+    fireEvent.change(screen.getByLabelText(/^Title/), {
       target: { value: 'Coffee with Sam' },
     })
 
@@ -151,7 +151,8 @@ describe('RecordDialog category suggestion', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Use the Food suggestion' }))
 
-    expect(screen.getByLabelText('Category')).toHaveValue('cat-food')
+    // The closed select now shows the suggested category.
+    expect(screen.getByText('Food')).toBeInTheDocument()
     expect(screen.queryByText('AI suggests Food.')).not.toBeInTheDocument()
     expect(categorizeCalls()).toHaveLength(1)
   })
@@ -160,7 +161,7 @@ describe('RecordDialog category suggestion', () => {
     mockApi({ categorize: keywordSuggestion })
     renderDialog()
 
-    fireEvent.change(screen.getByLabelText('Title'), {
+    fireEvent.change(screen.getByLabelText(/^Title/), {
       target: { value: 'Coffee with Sam' },
     })
 
@@ -171,7 +172,7 @@ describe('RecordDialog category suggestion', () => {
     mockApi({ categorize: aiSuggestion })
     renderDialog()
 
-    const title = screen.getByLabelText('Title')
+    const title = screen.getByLabelText(/^Title/)
     fireEvent.change(title, { target: { value: 'Coffee with Sam' } })
     expect(await screen.findByText('AI suggests Food.')).toBeInTheDocument()
 
@@ -192,7 +193,7 @@ describe('RecordDialog category suggestion', () => {
     mockApi()
     renderDialog()
 
-    fireEvent.change(screen.getByLabelText('Title'), {
+    fireEvent.change(screen.getByLabelText(/^Title/), {
       target: { value: 'Mystery item 42' },
     })
 
@@ -208,7 +209,7 @@ describe('RecordDialog category suggestion', () => {
     })
     renderDialog()
 
-    fireEvent.change(screen.getByLabelText('Title'), {
+    fireEvent.change(screen.getByLabelText(/^Title/), {
       target: { value: 'Coffee with Sam' },
     })
 
@@ -216,14 +217,14 @@ describe('RecordDialog category suggestion', () => {
       expect(categorizeCalls()).toHaveLength(1)
     })
     expect(screen.queryByText(/suggest/i)).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Category')).toBeEnabled()
+    expect(screen.getByLabelText(/^Category/)).toBeEnabled()
   })
 
   it('does not suggest for an existing record that already has a category', async () => {
     mockApi()
     renderDialog(makeRecord())
 
-    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Team lunch' } })
+    fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Team lunch' } })
 
     expect(categorizeCalls()).toHaveLength(0)
     expect(screen.queryByText(/suggest/i)).not.toBeInTheDocument()

@@ -52,7 +52,7 @@ describe('auth pages', () => {
     fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }))
 
     expect(await screen.findByRole('heading', { name: /welcome, ada/i })).toBeInTheDocument()
-    expect(screen.getByText(/ada@example.com/i)).toBeInTheDocument()
+    expect(screen.getByText(/ada lovelace/i)).toBeInTheDocument()
   })
 
   it('asks the user to verify their email when sign-in is blocked', async () => {

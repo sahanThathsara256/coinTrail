@@ -1,9 +1,16 @@
 import type { Category, Prisma, Record as RecordModel } from '../../generated/prisma/client.js'
 import { BadRequestError, NotFoundError } from '../../shared/errors.js'
 import { prisma } from '../../shared/prisma.js'
+import type { PublicUser } from '../auth/auth.schema.js'
 import { ensureDefaultCategories } from '../categories/categories.service.js'
 import { evaluateBudgetAlerts } from '../budgets/budgets.alerts.js'
-import type { ListRecordsQuery, RecordInput, RecordResponse } from './records.schema.js'
+import type {
+  ListRecordsQuery,
+  RecordCreateResponse,
+  RecordInput,
+  RecordResponse,
+} from './records.schema.js'
+import { checkRecordWarnings } from './records.warnings.js'
 
 type RecordWithCategory = RecordModel & { category: Category }
 
@@ -123,18 +130,25 @@ export async function listRecords(
   return records.map(toRecordResponse)
 }
 
-export async function createRecord(userId: string, input: RecordInput): Promise<RecordResponse> {
-  await ensureDefaultCategories(userId)
-  await requireCategory(userId, input.categoryId, input.type)
+export async function createRecord(
+  user: PublicUser,
+  input: RecordInput,
+): Promise<RecordCreateResponse> {
+  await ensureDefaultCategories(user.id)
+  const category = await requireCategory(user.id, input.categoryId, input.type)
+
+  // The warnings compare the new record against what is already saved, so they
+  // run before the write; they are returned with the response, never stored.
+  const warnings = await checkRecordWarnings(user, input, category)
 
   const record = await prisma.record.create({
-    data: { userId, ...recordData(input) },
+    data: { userId: user.id, ...recordData(input) },
     include: recordInclude,
   })
 
-  await evaluateBudgetAlerts(userId)
+  await evaluateBudgetAlerts(user.id)
 
-  return toRecordResponse(record)
+  return { record: toRecordResponse(record), warnings }
 }
 
 export async function updateRecord(

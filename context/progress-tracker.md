@@ -5,9 +5,9 @@ Update this file after every meaningful implementation change.
 ## Current Phase
 
 - Authentication, records, budgets (including alerts), savings goals, recurring expenses and
-  subscriptions, reports (including the time period and dashboard charts), settings, and chat are
-  complete. CSV import and export is deferred by decision. Next: the remaining AI features around
-  records (auto-categorize, natural language entry, insights, receipt scanning, unusual and
+  subscriptions, reports (including the time period and dashboard charts), settings, chat, and
+  auto-categorize are complete. CSV import and export is deferred by decision. Next: the remaining
+  AI features around records (natural language entry, insights, receipt scanning, unusual and
   duplicate detection).
 
 ## Current Goal
@@ -93,20 +93,23 @@ Update this file after every meaningful implementation change.
   - Typing the email (instead of a password) is the confirmation because Google-only accounts have
     no password.
   - Client: guarded `/delete-account` page with the permanent-deletion warning and a confirmation
-    field; the dashboard links to it. After deletion the page confirms the result and offers a
-    "Go to sign in" action that drops the cached session.
+    field; only Settings links to it (the dashboard's Account section was removed on 2026-12-10 so
+    account deletion is reachable from Settings alone). After deletion the page confirms the result
+    and offers a "Go to sign in" action that drops the cached session.
 - Tests: landing page (including signed-in header), `formatMoney`, the time-period presets and custom
   ranges, report trend bucketing, typed API client refresh/retry behaviour, client auth flows
   (including sign-out, forgot password, reset password, password confirmation, Google sign-in, and
   account deletion), settings pages (currency once, theme, alert levels, AI toggles, custom
-  categories), and chat pages (history, busy state, disabled state), plus 95 server tests covering
+  categories), chat pages (history, busy state, disabled state), and the record dialog's category
+  suggestion (use, dismiss, no suggestion, failure, edit mode), plus 105 server tests covering
   auth, verification, password reset, email change, Google sign-in and linking, account deletion,
   settings and currency, records, categories, the trash cleanup, budgets, budget periods and
   alerts, goals, recurring rules, due dates and subscription totals, reports, totals, comparisons
   and PDF export, chat with mocked providers, normalization, refresh rotation/reuse revocation,
-  sign out, validation, health, 404s, and OpenAPI.
-- Verified: `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm test` (client 45,
-  server 95), and `npm run build` pass.
+  auto-categorize (AI match, keyword fallback, limit fallback, AI-off, privacy), sign out,
+  validation, health, 404s, and OpenAPI.
+- Verified: `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm test` (client 51,
+  server 105), and `npm run build` pass.
 - Records and categories:
   - Prisma `Record` and `Category` models, the `RecordType` enum (`EXPENSE`, `INCOME`), and the
     `20261208090000_add_records` migration. Records keep money in whole minor units and dates as
@@ -221,6 +224,26 @@ Update this file after every meaningful implementation change.
     question (last 10 messages), the chosen URL period passed as `from`/`to`, a pending indicator,
     and the info-coloured busy alert. Chat is reachable from the sidebar, the top bar icon, and the
     phone "More" menu; the phone bottom navigation now has four main pages plus a "More" item.
+- Auto-categorize:
+  - `POST /api/ai/categorize` in the `ai` module takes the record's title, optional description,
+    and type, and returns `{ suggestion: { categoryId, categoryName, source } | null }` where
+    source is `AI` or `KEYWORD`. It always answers 200 with `suggestion: null` instead of an
+    error, so the record dialog simply shows nothing.
+  - It checks `aiEnabled` first (the receipt scanning and chat/insights toggles do not apply) and
+    consumes one per-user daily AI request like chat. It seeds the default categories lazily and
+    only ever suggests one of the user's own categories of the matching record type, matched
+    case-insensitively.
+  - The prompt sends only the record text and the user's category names of that type; names,
+    emails, and amounts never reach a provider. The JSON answer is checked with Zod; anything
+    unparseable or naming an unknown category counts as a failure.
+  - Keyword rules are the final backup: they run when the providers fail, when the answer cannot
+    be used, and when the daily limit was already reached (success criterion 2). They only point
+    at the predefined category names, and the match still resolves against the user's own rows.
+  - Client: the add-record dialog asks for a suggestion (debounced 700 ms) only while the
+    category field is still empty on a new record, keyed by type + text so a dismissed text is not
+    asked about again. The suggestion shows as an info alert ("AI suggests Food." or "Suggested
+    category: Food.") with a Use action and a dismiss button; using it is the user's confirmation,
+    so nothing is ever saved from AI without confirmation (invariant 5).
 
 ## In Progress
 
@@ -228,17 +251,21 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- The remaining AI features: auto-categorize with keyword fallback, natural language record entry,
-  insights, unusual spending and duplicate detection (backend rules plus AI text), and receipt
-  scanning (needs the `files` module and object storage first).
+- The remaining AI features: natural language record entry, insights, unusual spending and
+  duplicate detection (backend rules plus AI text), and receipt scanning (needs the `files` module
+  and object storage first).
 - CSV import/export for records is deferred; revisit it after the core dashboard features.
 - Connect production infrastructure: Neon `DATABASE_URL`, Resend domain/API key, Render API, and
   Vercel client.
 - Add AI provider keys (`GEMINI_API_KEY` or any of Groq, Mistral, OpenRouter) to `server/.env` so
-  real chat answers replace the "AI is busy" fallback locally.
+  real AI answers (chat and categorize) replace the keyword/`AI_BUSY` fallbacks locally.
 
 ## Open Questions
 
+- When the user turns AI off in Settings, auto-categorize shows no suggestion at all — the keyword
+  backup is treated as part of the AI feature chain, so the "turn all AI features on or off" toggle
+  silences it too. Confirm this reading (the alternative would keep keyword suggestions working
+  without AI, since keyword rules send nothing to any provider).
 - Which Neon project and connection string should production use? Local development currently uses
   Prisma's local PostgreSQL.
 - Which domain and sender address should Resend use in production?
@@ -343,6 +370,17 @@ Update this file after every meaningful implementation change.
   separate `cointrail_test` schema selected through `TEST_DATABASE_URL`.
 - Client API types are generated from the server's OpenAPI document; no hand-written duplicate
   types.
+- Auto-categorize is a suggestion endpoint, never a silent write: the client pre-fills the category
+  only after the user presses Use, so the confirmation requirement (invariant 5) is met. The
+  suggestion request runs only while the category is empty on a new record, so the user's own
+  choice is never second-guessed and edits never re-suggest.
+- Auto-categorize consumes one per-user daily AI request before calling the providers (same as
+  chat). Hitting the limit is not an error for this feature: it returns the keyword suggestion, per
+  success criterion 2. There is no `AI_BUSY` path because the keyword rules always run when the
+  providers fail; the endpoint answers 200 with `suggestion: null` when there is nothing to suggest.
+- The auto-categorize prompt carries only the record's title and description plus the category
+  names of the matching type — the narrowest data that can still pick a good category, per the
+  privacy list in `project-overview.md`.
 - The Vite proxy keeps `/api` same-origin in local development so httpOnly cookies work without
   cross-site configuration. Production uses `VITE_API_URL` and credentialed CORS.
 
@@ -365,6 +403,14 @@ Update this file after every meaningful implementation change.
   the migration SQL by hand and apply it with `prisma migrate deploy`.
 - No AI provider key is set locally, so real chat answers wait for `GEMINI_API_KEY` (or one of
   Groq, Mistral, OpenRouter) in `server/.env`; until then `/chat` shows the "AI is busy" message by
-  design. Server chat tests mock the provider module, so they run without keys.
+  design. Server chat tests mock the provider module, so they run without keys. Auto-categorize
+  works without keys by returning the keyword suggestion.
+- The local Prisma database (`prisma dev`, port 51214) can die between sessions. When server tests
+  fail late in the run with 401s and "The development mailbox is empty", check the port first and
+  restart with `npx prisma dev --name cointrail --detach` from `server/` — those failures are
+  database connection loss cascading through sign-up, not code problems.
+- `server/src/test/setup-env.ts` now treats an empty `GOOGLE_CLIENT_ID` from `.env` as unset. The
+  old `??=` kept the empty string, so every Google test failed with 503 `GOOGLE_NOT_CONFIGURED`
+  once the server `.env` gained a `GOOGLE_CLIENT_ID=""` line.
 - The OpenAPI generator script imports every router (`server/src/openapi/write-document.ts`); a new
   module must be added there or its routes stay out of `openapi.json` and the client types.

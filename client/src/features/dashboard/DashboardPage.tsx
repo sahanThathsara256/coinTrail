@@ -272,22 +272,6 @@ export function DashboardPage() {
         </Stack>
       </Paper>
 
-      <Paper sx={{ p: { xs: 3, sm: 4 }, mt: 3 }}>
-        <Stack spacing={2}>
-          <Typography variant="h3" component="h2">
-            Account
-          </Typography>
-          <Typography color="text.secondary">
-            You are signed in as {user?.email}. Permanently remove your account and all of your
-            data. This cannot be undone.
-          </Typography>
-          <Box>
-            <Button component={RouterLink} to="/delete-account" color="error" variant="outlined">
-              Delete account
-            </Button>
-          </Box>
-        </Stack>
-      </Paper>
     </AppShell>
   )
 }

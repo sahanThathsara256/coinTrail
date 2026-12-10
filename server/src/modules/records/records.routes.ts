@@ -4,6 +4,7 @@ import { messageResponseSchema } from '../auth/auth.schema.js'
 import { requireAuth, requireUser } from '../auth/auth.middleware.js'
 import {
   listRecordsQuerySchema,
+  recordCreateResponseSchema,
   recordIdParamsSchema,
   recordInputSchema,
   recordListResponseSchema,

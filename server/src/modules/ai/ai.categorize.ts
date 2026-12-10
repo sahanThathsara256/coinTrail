@@ -3,7 +3,11 @@ import type { Category } from '../../generated/prisma/client.js'
 import { prisma } from '../../shared/prisma.js'
 import type { PublicUser } from '../auth/auth.schema.js'
 import { ensureDefaultCategories } from '../categories/categories.service.js'
-import { completeWithProviders, type AiChatMessage } from './ai.providers.js'
+import {
+  completeWithProviders,
+  extractJsonObject,
+  type AiChatMessage,
+} from './ai.providers.js'
 import type { CategorizeInput, CategorySuggestion } from './ai.schema.js'
 import { consumeAiRequest } from './ai.service.js'
 
@@ -88,22 +92,14 @@ function toSuggestion(
 }
 
 function parseCategoryAnswer(content: string): string | null {
-  let text = content.trim()
-  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(text)
+  const parsed = extractJsonObject(content)
 
-  if (fenced?.[1]) {
-    text = fenced[1].trim()
-  }
-
-  const start = text.indexOf('{')
-  const end = text.lastIndexOf('}')
-
-  if (start === -1 || end <= start) {
+  if (!parsed) {
     return null
   }
 
   try {
-    return answerSchema.parse(JSON.parse(text.slice(start, end + 1))).category
+    return answerSchema.parse(parsed).category
   } catch {
     return null
   }

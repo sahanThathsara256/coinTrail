@@ -30,6 +30,24 @@ export const recordResponseSchema = z
   })
   .openapi('RecordResponse')
 
+export const recordWarningTypeSchema = z
+  .enum(['UNUSUAL_SPENDING', 'DUPLICATE'])
+  .openapi('RecordWarningType')
+
+export const recordWarningSchema = z
+  .object({
+    type: recordWarningTypeSchema,
+    message: z.string(),
+  })
+  .openapi('RecordWarning')
+
+export const recordCreateResponseSchema = z
+  .object({
+    record: recordSchema,
+    warnings: z.array(recordWarningSchema),
+  })
+  .openapi('RecordCreateResponse')
+
 export const recordInputSchema = z
   .object({
     title: z.string().trim().min(1, 'Enter a title.').max(120, 'Use 120 characters or fewer.'),
@@ -66,3 +84,6 @@ export const recordIdParamsSchema = z
 export type RecordResponse = z.infer<typeof recordSchema>
 export type RecordInput = z.infer<typeof recordInputSchema>
 export type ListRecordsQuery = z.infer<typeof listRecordsQuerySchema>
+export type RecordWarningType = z.infer<typeof recordWarningTypeSchema>
+export type RecordWarning = z.infer<typeof recordWarningSchema>
+export type RecordCreateResponse = z.infer<typeof recordCreateResponseSchema>

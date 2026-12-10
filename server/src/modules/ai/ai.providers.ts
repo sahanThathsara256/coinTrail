@@ -169,6 +169,32 @@ export interface ProviderAnswer {
 }
 
 /**
+ * Extracts the first JSON object from a provider answer, tolerating code fences
+ * and prose around it. Returns null when the answer holds no parsable object.
+ */
+export function extractJsonObject(content: string): unknown | null {
+  let text = content.trim()
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(text)
+
+  if (fenced?.[1]) {
+    text = fenced[1].trim()
+  }
+
+  const start = text.indexOf('{')
+  const end = text.lastIndexOf('}')
+
+  if (start === -1 || end <= start) {
+    return null
+  }
+
+  try {
+    return JSON.parse(text.slice(start, end + 1))
+  } catch {
+    return null
+  }
+}
+
+/**
  * Tries the configured providers in the documented order and returns the first
  * answer that passes the provider's response shape. Any failure moves on.
  */
