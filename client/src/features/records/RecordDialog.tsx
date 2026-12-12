@@ -1,6 +1,7 @@
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
 import {
   Alert,
+  Box,
   Button,
   Dialog,
   DialogActions,
@@ -9,6 +10,8 @@ import {
   IconButton,
   MenuItem,
   Stack,
+  Tab,
+  Tabs,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
@@ -16,17 +19,19 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
+import { useMutation } from '@tanstack/react-query'
 import { useEffect, useState, type FormEvent } from 'react'
 import type {
   Category,
   CategorySuggestion,
   Record,
+  RecordDraft,
   RecordInput,
   RecordType,
 } from '../../api/generated'
 import { ApiError } from '../../shared/api'
 import { currencyFractionDigits, formatMoneyInput, parseMoney } from '../../shared/parse-money'
-import { suggestCategory } from './records.api'
+import { draftRecord, suggestCategory } from './records.api'
 
 interface RecordDialogProps {
   open: boolean
@@ -58,6 +63,7 @@ function initialAmount(record: Record | null, currency: string): string {
 
 interface RecordFormProps {
   record: Record | null
+  draft: RecordDraft | null
   categories: Category[]
   currency: string
   isSaving: boolean
@@ -68,6 +74,7 @@ interface RecordFormProps {
 
 function RecordForm({
   record,
+  draft,
   categories,
   currency,
   isSaving,
@@ -75,11 +82,14 @@ function RecordForm({
   onCancel,
   onSubmit,
 }: RecordFormProps) {
-  const [type, setType] = useState<RecordType>(record?.type ?? 'EXPENSE')
-  const [title, setTitle] = useState(record?.title ?? '')
-  const [amountText, setAmountText] = useState(initialAmount(record, currency))
-  const [date, setDate] = useState(record?.date ?? todayDateOnly())
-  const [categoryId, setCategoryId] = useState(record?.category.id ?? '')
+  // A confirmed AI draft pre-fills the form; its values win over the record's.
+  const [type, setType] = useState<RecordType>(draft?.type ?? record?.type ?? 'EXPENSE')
+  const [title, setTitle] = useState(draft?.title ?? record?.title ?? '')
+  const [amountText, setAmountText] = useState(
+    draft ? formatMoneyInput(draft.amount, currency) : initialAmount(record, currency),
+  )
+  const [date, setDate] = useState(draft?.date ?? record?.date ?? todayDateOnly())
+  const [categoryId, setCategoryId] = useState(draft?.categoryId ?? record?.category.id ?? '')
   const [description, setDescription] = useState(record?.description ?? '')
   const [notes, setNotes] = useState(record?.notes ?? '')
   const [tags, setTags] = useState(record?.tags.join(', ') ?? '')
@@ -341,6 +351,71 @@ function RecordForm({
   )
 }
 
+interface SentenceTabProps {
+  onDraft: (draft: RecordDraft) => void
+  onCancel: () => void
+}
+
+function SentenceTab({ onDraft, onCancel }: SentenceTabProps) {
+  const [sentence, setSentence] = useState('')
+  const mutation = useMutation({
+    mutationFn: () => draftRecord({ sentence: sentence.trim() }),
+    onSuccess: (response) => onDraft(response.data.draft),
+  })
+
+  const error = mutation.error
+  const busy = mutation.isPending
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+
+    if (sentence.trim() && !busy) {
+      mutation.mutate()
+    }
+  }
+
+  return (
+    <>
+      <DialogContent dividers>
+        <Stack component="form" id="sentence-form" spacing={2.5} onSubmit={handleSubmit} noValidate>
+          {error ? (
+            <Alert
+              severity={error instanceof ApiError && error.code === 'AI_BUSY' ? 'info' : 'warning'}
+              role="alert"
+            >
+              {error instanceof ApiError ? error.message : 'Something went wrong. Try again.'}
+            </Alert>
+          ) : null}
+
+          <TextField
+            label="Describe your record"
+            value={sentence}
+            onChange={(event) => setSentence(event.target.value)}
+            helperText="For example: Coffee 350 yesterday."
+            multiline
+            minRows={2}
+            fullWidth
+            autoFocus
+          />
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onCancel} disabled={busy}>
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          form="sentence-form"
+          variant="contained"
+          disabled={busy || !sentence.trim()}
+        >
+          {busy ? 'Drafting…' : 'Draft record'}
+        </Button>
+      </DialogActions>
+    </>
+  )
+}
+
 export function RecordDialog({
   open,
   record,
@@ -353,24 +428,62 @@ export function RecordDialog({
 }: RecordDialogProps) {
   const theme = useTheme()
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'))
+  const [tab, setTab] = useState<'form' | 'sentence'>('form')
+  const [draft, setDraft] = useState<RecordDraft | null>(null)
+  const [draftSequence, setDraftSequence] = useState(0)
+
+  const applyDraft = (next: RecordDraft) => {
+    setDraft(next)
+    setDraftSequence((current) => current + 1)
+    setTab('form')
+  }
+
+  // A confirmed draft pre-fills the form, so remount it to pick up the values.
+  const formKey = `${record?.id ?? 'new'}-${draftSequence}`
+
+  const handleClose = () => {
+    setTab('form')
+    setDraft(null)
+    onClose()
+  }
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" fullScreen={fullScreen}>
+    <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm" fullScreen={fullScreen}>
       <DialogTitle>
         <Typography variant="h3" component="span">
           {record ? 'Edit record' : 'Add record'}
         </Typography>
       </DialogTitle>
-      <RecordForm
-        key={record?.id ?? 'new'}
-        record={record}
-        categories={categories}
-        currency={currency}
-        isSaving={isSaving}
-        error={error}
-        onCancel={onClose}
-        onSubmit={onSubmit}
-      />
+      {!record ? (
+        <Box sx={{ px: 3, pt: 1, borderBottom: 1, borderColor: 'divider' }}>
+          <Tabs
+            value={tab}
+            onChange={(_event, next: 'form' | 'sentence') => setTab(next)}
+            aria-label="Add record method"
+          >
+            <Tab label="Form" value="form" />
+            <Tab label="Type a sentence" value="sentence" />
+          </Tabs>
+        </Box>
+      ) : null}
+      {tab === 'form' ? (
+        <RecordForm
+          key={formKey}
+          record={record}
+          draft={draft}
+          categories={categories}
+          currency={currency}
+          isSaving={isSaving}
+          error={error}
+          onCancel={handleClose}
+          onSubmit={(input) => {
+            setDraft(null)
+            onSubmit(input)
+          }}
+        />
+      ) : (
+        <SentenceTab onDraft={applyDraft} onCancel={handleClose} />
+      )}
     </Dialog>
   )
 }

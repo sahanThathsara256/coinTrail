@@ -58,6 +58,42 @@ export type CategorizeInput = {
 
 export type RecordType = 'EXPENSE' | 'INCOME'
 
+export type DraftRecordResponse = {
+  draft: RecordDraft
+}
+
+export type RecordDraft = {
+  title: string
+  amount: number
+  type: RecordType
+  date: string
+  categoryId: string | null
+  categoryName: string | null
+}
+
+export type DraftRecordInput = {
+  sentence: string
+}
+
+export type InsightsResponse = {
+  insight: Insight
+}
+
+export type Insight = {
+  summary: string
+  period: InsightPeriod
+}
+
+export type InsightPeriod = {
+  from: string | null
+  to: string | null
+}
+
+export type InsightsInput = {
+  from?: string
+  to?: string
+}
+
 export type MessageResponse = {
   message: string
 }
@@ -482,6 +518,92 @@ export type PostApiAiCategorizeResponses = {
 
 export type PostApiAiCategorizeResponse =
   PostApiAiCategorizeResponses[keyof PostApiAiCategorizeResponses]
+
+export type PostApiAiDraftData = {
+  body: DraftRecordInput
+  path?: never
+  query?: never
+  url: '/api/ai/draft'
+}
+
+export type PostApiAiDraftErrors = {
+  /**
+   * Validation failed
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * AI is turned off in Settings
+   */
+  403: ErrorResponse
+  /**
+   * The daily AI request limit was reached
+   */
+  429: ErrorResponse
+  /**
+   * AI is busy, try again later
+   */
+  503: ErrorResponse
+}
+
+export type PostApiAiDraftError = PostApiAiDraftErrors[keyof PostApiAiDraftErrors]
+
+export type PostApiAiDraftResponses = {
+  /**
+   * The draft record to confirm in the add-record form
+   */
+  200: {
+    data: DraftRecordResponse
+  }
+}
+
+export type PostApiAiDraftResponse = PostApiAiDraftResponses[keyof PostApiAiDraftResponses]
+
+export type PostApiAiInsightsData = {
+  body: InsightsInput
+  path?: never
+  query?: never
+  url: '/api/ai/insights'
+}
+
+export type PostApiAiInsightsErrors = {
+  /**
+   * Validation failed or there are no records in this period
+   */
+  400: ErrorResponse
+  /**
+   * Not signed in or the access token expired
+   */
+  401: ErrorResponse
+  /**
+   * AI features or chat and insights are turned off in Settings
+   */
+  403: ErrorResponse
+  /**
+   * The daily AI request limit was reached
+   */
+  429: ErrorResponse
+  /**
+   * AI is busy, try again later
+   */
+  503: ErrorResponse
+}
+
+export type PostApiAiInsightsError = PostApiAiInsightsErrors[keyof PostApiAiInsightsErrors]
+
+export type PostApiAiInsightsResponses = {
+  /**
+   * The AI summary of the period, with the period it used
+   */
+  200: {
+    data: InsightsResponse
+  }
+}
+
+export type PostApiAiInsightsResponse = PostApiAiInsightsResponses[keyof PostApiAiInsightsResponses]
 
 export type PostApiAuthSignUpData = {
   body: SignUpInput

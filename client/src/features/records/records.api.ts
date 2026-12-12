@@ -1,10 +1,12 @@
 import type {
   CategorizeInput,
   DeleteApiRecordsByIdResponse,
+  DraftRecordInput,
   GetApiRecordsData,
   GetApiRecordsResponse,
   PatchApiRecordsByIdResponse,
   PostApiAiCategorizeResponse,
+  PostApiAiDraftResponse,
   PostApiRecordsByIdRestoreResponse,
   PostApiRecordsResponse,
   RecordInput,
@@ -48,4 +50,8 @@ export function restoreRecord(id: string): Promise<PostApiRecordsByIdRestoreResp
 
 export function suggestCategory(input: CategorizeInput): Promise<PostApiAiCategorizeResponse> {
   return apiRequest('/api/ai/categorize', { method: 'POST', body: input })
+}
+
+export function draftRecord(input: DraftRecordInput): Promise<PostApiAiDraftResponse> {
+  return apiRequest('/api/ai/draft', { method: 'POST', body: input })
 }

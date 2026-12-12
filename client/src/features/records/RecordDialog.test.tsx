@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Category, Record as RecordModel, User } from '../../api/generated'
+import type { Category, Record as RecordModel, RecordDraft, User } from '../../api/generated'
 import { renderWithProviders } from '../../test/render'
 import { RecordDialog } from './RecordDialog'
 
@@ -64,9 +64,10 @@ function makeRecord(): RecordModel {
 
 interface MockOptions {
   categorize?: () => Response
+  draft?: () => Response
 }
 
-function mockApi({ categorize }: MockOptions = {}) {
+function mockApi({ categorize, draft }: MockOptions = {}) {
   return vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -79,6 +80,14 @@ function mockApi({ categorize }: MockOptions = {}) {
 
       if (url.endsWith('/api/ai/categorize') && method === 'POST') {
         return categorize ? categorize() : jsonResponse({ data: { suggestion: null } })
+      }
+
+      if (url.endsWith('/api/ai/draft') && method === 'POST') {
+        if (!draft) {
+          throw new Error('Unexpected draft request.')
+        }
+
+        return draft()
       }
 
       throw new Error(`Unexpected request: ${method} ${url}`)
@@ -228,5 +237,89 @@ describe('RecordDialog category suggestion', () => {
 
     expect(categorizeCalls()).toHaveLength(0)
     expect(screen.queryByText(/suggest/i)).not.toBeInTheDocument()
+  })
+})
+
+describe('RecordDialog sentence tab', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  function draftResponse(overrides: Partial<RecordDraft> = {}): Response {
+    return jsonResponse({
+      data: {
+        draft: {
+          title: 'Coffee',
+          amount: 35000,
+          type: 'EXPENSE',
+          date: '2026-12-12',
+          categoryId: 'cat-food',
+          categoryName: 'Food',
+          ...overrides,
+        },
+      },
+    })
+  }
+
+  async function draftFromSentence() {
+    fireEvent.click(await screen.findByRole('tab', { name: 'Type a sentence' }))
+    fireEvent.change(await screen.findByLabelText('Describe your record'), {
+      target: { value: 'Coffee 350 yesterday' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Draft record' }))
+  }
+
+  it('pre-fills the form with the confirmed draft', async () => {
+    mockApi({ draft: draftResponse })
+    renderDialog()
+
+    await draftFromSentence()
+
+    expect(await screen.findByLabelText(/^Title/)).toHaveValue('Coffee')
+    expect(screen.getByLabelText(/^Amount/)).toHaveValue('350.00')
+    expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-12-12')
+    expect(screen.getByText('Food')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Form' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('pre-fills without a category when the draft has none', async () => {
+    mockApi({
+      draft: () => draftResponse({ categoryId: null, categoryName: null }),
+    })
+    renderDialog()
+
+    await draftFromSentence()
+
+    expect(await screen.findByLabelText(/^Title/)).toHaveValue('Coffee')
+    // The closed category select shows nothing when no category was resolved.
+    expect(screen.queryByText('Food')).not.toBeInTheDocument()
+  })
+
+  it('shows the busy message and stays on the sentence tab', async () => {
+    mockApi({
+      draft: () =>
+        jsonResponse({ error: { code: 'AI_BUSY', message: 'AI is busy, try again later.' } }, 503),
+    })
+    renderDialog()
+
+    await draftFromSentence()
+
+    expect(await screen.findByText('AI is busy, try again later.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Describe your record')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Title/)).not.toBeInTheDocument()
+  })
+
+  it('sends the typed sentence to the draft endpoint', async () => {
+    mockApi({ draft: draftResponse })
+    renderDialog()
+
+    await draftFromSentence()
+
+    const call = vi
+      .mocked(fetch)
+      .mock.calls.find((item) => String(item[0]).endsWith('/api/ai/draft'))
+
+    expect(call?.[1]).toMatchObject({ method: 'POST' })
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ sentence: 'Coffee 350 yesterday' })
   })
 })

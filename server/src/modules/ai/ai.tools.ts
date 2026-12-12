@@ -67,6 +67,38 @@ export function formatMinorUnits(amount: number, currency: string): string {
   }).format(amount / 10 ** digits)
 }
 
+/**
+ * Converts an amount text such as "350", "12.50", or "12,50" into whole minor
+ * units, using the same digit-based math as the client's parser. Returns null
+ * when the text is not a plain positive amount or does not fit a record.
+ */
+export function parseMoneyText(text: string, currency: string): number | null {
+  const trimmed = text.trim()
+
+  // The AI may answer with a comma as the decimal separator.
+  const withDotDecimal = /^\d+,\d{1,2}$/.test(trimmed) ? trimmed.replace(',', '.') : trimmed
+  const normalized = withDotDecimal.replace(/,/g, '')
+
+  if (!/^\d+(\.\d+)?$/.test(normalized)) {
+    return null
+  }
+
+  const [whole = '', fraction = ''] = normalized.split('.')
+  const digits = currencyDigits(currency)
+
+  if (!whole || fraction.length > digits) {
+    return null
+  }
+
+  const minorUnits = Number(`${whole}${fraction.padEnd(digits, '0')}`)
+
+  if (!Number.isSafeInteger(minorUnits) || minorUnits > 2_000_000_000) {
+    return null
+  }
+
+  return minorUnits
+}
+
 function money(amount: number, currency: string) {
   return { amount, formatted: formatMinorUnits(amount, currency) }
 }

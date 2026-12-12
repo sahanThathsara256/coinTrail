@@ -21,6 +21,7 @@ import { todayDateOnly } from '../../shared/time-period'
 import { useTimePeriod } from '../../shared/use-time-period'
 import { useAuth } from '../auth/use-auth'
 import { getBudgets } from '../budgets/budgets.api'
+import { InsightsCard } from '../insights/InsightsCard'
 import {
   ChartCard,
   IncomeExpenseBarChart,
@@ -212,6 +213,12 @@ export function DashboardPage() {
               currency={currency}
             />
           </ChartCard>
+
+          <InsightsCard
+            key={`${period.from ?? 'all'}-${period.to ?? 'all'}`}
+            from={period.from ?? null}
+            to={period.to ?? null}
+          />
 
           <Paper sx={{ p: { xs: 2, sm: 3 } }}>
             <Stack

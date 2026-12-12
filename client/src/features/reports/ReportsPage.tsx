@@ -23,6 +23,7 @@ import { Money } from '../../shared/Money'
 import { todayDateOnly } from '../../shared/time-period'
 import { useTimePeriod } from '../../shared/use-time-period'
 import { useAuth } from '../auth/use-auth'
+import { InsightsCard } from '../insights/InsightsCard'
 import {
   ChartCard,
   IncomeExpenseBarChart,
@@ -399,6 +400,12 @@ export function ReportsPage() {
               currency={currency}
             />
           </ChartCard>
+
+          <InsightsCard
+            key={`${period.from ?? 'all'}-${period.to ?? 'all'}`}
+            from={period.from ?? null}
+            to={period.to ?? null}
+          />
 
           <SpendingCalendar
             key={`${period.from ?? 'all'}-${period.to ?? 'all'}`}

@@ -52,7 +52,7 @@ describe('auth pages', () => {
     fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }))
 
     expect(await screen.findByRole('heading', { name: /welcome, ada/i })).toBeInTheDocument()
-    expect(screen.getByText(/ada lovelace/i)).toBeInTheDocument()
+    expect(screen.getByText('Hi, Ada')).toBeInTheDocument()
   })
 
   it('asks the user to verify their email when sign-in is blocked', async () => {
@@ -286,8 +286,8 @@ describe('auth pages', () => {
 
     renderWithProviders(<App />, { route: '/dashboard' })
 
-    const signOutButtons = await screen.findAllByRole('button', { name: /sign out/i })
-    fireEvent.click(signOutButtons[0]!)
+    fireEvent.click(await screen.findByRole('button', { name: 'Account menu for Ada' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
 
     expect(
       await screen.findByRole('heading', { level: 1, name: /know where every coin goes/i }),

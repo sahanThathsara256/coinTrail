@@ -1,9 +1,11 @@
+import ArrowDropDownOutlinedIcon from '@mui/icons-material/ArrowDropDownOutlined'
 import ChatBubbleOutlineOutlinedIcon from '@mui/icons-material/ChatBubbleOutlineOutlined'
 import ChevronLeftOutlinedIcon from '@mui/icons-material/ChevronLeftOutlined'
 import ChevronRightOutlinedIcon from '@mui/icons-material/ChevronRightOutlined'
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined'
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined'
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined'
+import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined'
 import MoreHorizOutlinedIcon from '@mui/icons-material/MoreHorizOutlined'
 import PieChartOutlinedIcon from '@mui/icons-material/PieChartOutlined'
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined'
@@ -11,6 +13,7 @@ import RepeatOutlinedIcon from '@mui/icons-material/RepeatOutlined'
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
 import {
   AppBar,
+  Avatar,
   BottomNavigation,
   BottomNavigationAction,
   Box,
@@ -77,6 +80,7 @@ export function AppShell({ title, children }: AppShellProps) {
   const reduceMotion = useMediaQuery('@media (prefers-reduced-motion: reduce)')
   const { collapsed, toggleCollapsed } = useSidebarCollapsed()
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
+  const [accountAnchor, setAccountAnchor] = useState<HTMLElement | null>(null)
 
   const handleSignOut = () => {
     // Leave the guarded route first so the route guard cannot redirect to sign-in.
@@ -86,6 +90,16 @@ export function AppShell({ title, children }: AppShellProps) {
 
   const navigationTarget = (to: string) => ({ pathname: to, search: location.search })
   const showPeriodSelector = periodPages.includes(location.pathname)
+  const displayName = user?.name.trim() ?? ''
+  const firstName = displayName.split(/\s+/)[0] || 'Account'
+  const avatarInitials =
+    displayName
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((part) => part.charAt(0))
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || 'U'
 
   const sidebarWidth = collapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_WIDTH
   const widthTransition = reduceMotion
@@ -202,29 +216,66 @@ export function AppShell({ title, children }: AppShellProps) {
                 </Box>
               ) : null}
               <AlertsBell />
-              <Tooltip title="Settings">
-                <IconButton
-                  component={RouterLink}
-                  to="/settings"
-                  aria-label="Settings"
-                  color="inherit"
-                >
-                  <SettingsOutlinedIcon />
-                </IconButton>
-              </Tooltip>
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ display: { xs: 'none', sm: 'block' } }}
+              <Button
+                color="inherit"
+                aria-label={`Account menu for ${firstName}`}
+                aria-haspopup="menu"
+                aria-expanded={Boolean(accountAnchor)}
+                onClick={(event) => setAccountAnchor(event.currentTarget)}
+                sx={{
+                  gap: 1,
+                  minWidth: 0,
+                  px: 1,
+                  textTransform: 'none',
+                  whiteSpace: 'nowrap',
+                }}
               >
-                {user?.name}
-              </Typography>
-              <Button color="inherit" onClick={handleSignOut}>
-                Sign out
+                <Avatar
+                  sx={{
+                    width: 32,
+                    height: 32,
+                    bgcolor: 'primary.main',
+                    color: 'primary.contrastText',
+                    fontSize: 14,
+                  }}
+                >
+                  {avatarInitials}
+                </Avatar>
+                <Typography variant="body2" sx={{ display: { xs: 'none', sm: 'block' } }}>
+                  Hi, {firstName}
+                </Typography>
+                <ArrowDropDownOutlinedIcon />
               </Button>
             </Stack>
           </Toolbar>
         </AppBar>
+
+        <Menu
+          anchorEl={accountAnchor}
+          open={Boolean(accountAnchor)}
+          onClose={() => setAccountAnchor(null)}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        >
+          <MenuItem component={RouterLink} to="/settings" onClick={() => setAccountAnchor(null)}>
+            <ListItemIcon>
+              <SettingsOutlinedIcon />
+            </ListItemIcon>
+            <ListItemText primary="Settings" />
+          </MenuItem>
+          <Divider />
+          <MenuItem
+            onClick={() => {
+              setAccountAnchor(null)
+              handleSignOut()
+            }}
+          >
+            <ListItemIcon>
+              <LogoutOutlinedIcon />
+            </ListItemIcon>
+            <ListItemText primary="Sign out" />
+          </MenuItem>
+        </Menu>
 
         {showPeriodSelector ? (
           <Box

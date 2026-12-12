@@ -6,13 +6,13 @@ Update this file after every meaningful implementation change.
 
 - Authentication, records, budgets (including alerts), savings goals, recurring expenses and
   subscriptions, reports (including the time period and dashboard charts), settings, chat,
-  auto-categorize, and the unusual spending and duplicate warnings are complete. CSV import and
-  export is deferred by decision. Next: the remaining AI features around records (natural language
-  entry, insights, receipt scanning).
+  auto-categorize, the unusual spending and duplicate warnings, natural language entry, and AI
+  insights are complete. CSV import and export is deferred by decision. Next: receipt scanning,
+  which needs the `files` module and object storage first.
 
 ## Current Goal
 
-- Build the remaining AI feature units on top of the `ai` gateway.
+- Build the `files` module (object storage) and then receipt scanning on top of the `ai` gateway.
 
 ## Completed
 
@@ -35,6 +35,8 @@ Update this file after every meaningful implementation change.
   - Signed-in state: the header and hero show "Go to dashboard" instead of account actions.
 - `Money` component and `formatMoney` helper: amounts are whole numbers in the smallest currency
   unit and use the mono font.
+- App shell account menu: replaced the top-bar Settings/name/Sign out controls with a responsive
+  avatar and first-name greeting; Settings and Sign out remain available in the dropdown.
 - Server foundation (`server/`):
   - Express 5 with Helmet, CORS restricted to `CLIENT_ORIGIN`, JSON parsing, cookie parsing, and
     Pino request logging.
@@ -100,16 +102,19 @@ Update this file after every meaningful implementation change.
   ranges, report trend bucketing, typed API client refresh/retry behaviour, client auth flows
   (including sign-out, forgot password, reset password, password confirmation, Google sign-in, and
   account deletion), settings pages (currency once, theme, alert levels, AI toggles, custom
-  categories), chat pages (history, busy state, disabled state), and the record dialog's category
-  suggestion (use, dismiss, no suggestion, failure, edit mode), plus 105 server tests covering
-  auth, verification, password reset, email change, Google sign-in and linking, account deletion,
-  settings and currency, records, categories, the trash cleanup, budgets, budget periods and
-  alerts, goals, recurring rules, due dates and subscription totals, reports, totals, comparisons
-  and PDF export, chat with mocked providers, normalization, refresh rotation/reuse revocation,
-  auto-categorize (AI match, keyword fallback, limit fallback, AI-off, privacy), sign out,
-  validation, health, 404s, and OpenAPI.
-- Verified: `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm test` (client 51,
-  server 105), and `npm run build` pass.
+  categories), chat pages (history, busy state, disabled state), the record dialog's category
+  suggestion (use, dismiss, no suggestion, failure, edit mode), the records page warnings (shown
+  after save, none without), and the sentence tab (draft pre-fills the form, missing category,
+  busy message, request body), plus 127 server tests covering auth, verification, password reset,
+  email change, Google sign-in and linking, account deletion, settings and currency, records,
+  record warnings, categories, the trash cleanup, budgets, budget periods and alerts, goals,
+  recurring rules, due dates and subscription totals, reports, totals, comparisons and PDF export,
+  chat with mocked providers, normalization, refresh rotation/reuse revocation, auto-categorize
+  (AI match, keyword fallback, limit fallback, AI-off, privacy), natural language drafts (parse,
+  amounts, unknown category, AI-off, busy paths, limit, privacy), sign out, validation, health,
+  404s, and OpenAPI.
+- Verified: `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm test` (client 62,
+  server 127), and `npm run build` pass.
 - Records and categories:
   - Prisma `Record` and `Category` models, the `RecordType` enum (`EXPENSE`, `INCOME`), and the
     `20261208090000_add_records` migration. Records keep money in whole minor units and dates as
@@ -282,6 +287,59 @@ Update this file after every meaningful implementation change.
   - Tests: 12 server tests (rule thresholds, category/user scoping of the average, trash
     exclusion, AI confirm/reject/off/limit/failure paths, privacy of the prompt, case-insensitive
     titles, income exclusion) and 2 client tests (warnings shown after save, none without).
+- Natural language entry (2026-12-13):
+  - `POST /api/ai/draft` (`ai.drafts.ts`) takes a typed sentence and returns
+    `{ draft: { title, amount, type, date, categoryId, categoryName } }`. It checks `aiEnabled`,
+    consumes one daily AI request, and has no keyword fallback: AI off returns 403 `AI_DISABLED`,
+    over the limit 429 `AI_LIMIT_REACHED`, and an unusable answer or provider failure 503
+    `AI_BUSY` with the standard message.
+  - The prompt sends only the sentence, the user's expense and income category names, and today's
+    date. The AI extracts the amount as plain digits (`amountText`), resolves date words such as
+    "yesterday" against today, and picks one category; the server converts the amount text to
+    minor units with the same digit-based math as the client and never asks the model to do unit
+    math. An unparseable answer, an unusable amount, or an impossible date counts as a provider
+    failure.
+  - The draft's category must match one of the user's own categories of the draft's type
+    (case-insensitive); an unknown name returns a draft without a category for the user to pick.
+  - Client: the add-record dialog now has the Form and "Type a sentence" tabs (the "Scan a
+    receipt" tab comes with the `files` module). The sentence tab drafts, then switches to the
+    Form tab pre-filled with the draft — the user confirms by reviewing and saving the form, so
+    nothing is ever saved from AI without confirmation (invariant 5). The busy message shows in
+    the info colour; AI-off and limit messages in the warning colour.
+  - Tests: 10 server tests (happy path, decimal/comma amounts, unknown category, AI-off, provider
+    failure, unparseable answer/amount/impossible date, limit, privacy) and 4 client tests (draft
+    pre-fills the form, missing category, busy message stays on the tab, request body).
+- AI insights (2026-12-13):
+  - `POST /api/ai/insights` (`ai.insights.ts`) returns
+    `{ insight: { summary, period: { from, to } } }` for the chosen time period. With no dates it
+    covers all of the user's records, like the reports endpoint. It checks `aiEnabled` and
+    `chatInsightsEnabled` (403 `AI_DISABLED` otherwise), consumes one per-user daily AI request,
+    and has no fallback: over the limit 429 `AI_LIMIT_REACHED`, an unusable answer or provider
+    failure 503 `AI_BUSY`.
+  - The prompt sends aggregates built only from amounts, dates, and categories (decided with
+    Sahan): the period totals with formatted money, expense totals per category with percentages,
+    a trend bucketed by day for periods up to 92 days and by month beyond that, and the top 5
+    expenses as amount + date + category. Titles, descriptions, tags, and the user's identity
+    never reach a provider, and the money is pre-formatted so the model never does unit math.
+  - A period with no records is refused with 400 `NO_RECORDS_IN_PERIOD` before the daily request
+    is consumed, so a deterministic refusal never costs the user a request. A `from` after `to`
+    returns 400 `INVALID_INSIGHTS_RANGE`.
+  - The insight is momentary text and is never stored — like the record warnings, no migration or
+    read state is needed. Nothing is saved from AI (invariant 5) because the summary is only
+    displayed.
+  - Client: the shared `InsightsCard` (`client/src/features/insights/`) appears on both the
+    dashboard and the reports page (decided with Sahan), after the spending trend chart. It has
+    the Generate insights button, a pending state, the summary text, and the privacy caption; the
+    busy message shows in the info colour and AI-off and limit messages in the warning colour with
+    a Settings link. When AI or chat and insights are off, the card warns and disables the button.
+    Call sites pass the period as a `key`, so a period change starts from a fresh card.
+  - Tests: 13 server tests (happy path and prompt aggregates, all-records period, privacy of
+    titles/tags/descriptions/identity, monthly buckets for long periods, empty period consuming no
+    request, invalid range, AI-off, chat-off, limit, provider failure, unparseable and empty
+    answers) and 7 client tests (period and body, All time body, info busy message, warning limit
+    message with Settings link, both AI-off states, and generating again after a failure).
+  - Verified: `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm test` (client 71,
+    server 140), and `npm run build` pass.
 
 ## In Progress
 
@@ -289,14 +347,13 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- The remaining AI features: natural language record entry, insights, unusual spending and
-  duplicate detection (backend rules plus AI text), and receipt scanning (needs the `files` module
-  and object storage first).
+- The remaining AI feature: receipt scanning (needs the `files` module and object storage first;
+  the "Scan a receipt" dialog tab is still missing and comes with it).
 - CSV import/export for records is deferred; revisit it after the core dashboard features.
 - Connect production infrastructure: Neon `DATABASE_URL`, Resend domain/API key, Render API, and
   Vercel client.
 - Add AI provider keys (`GEMINI_API_KEY` or any of Groq, Mistral, OpenRouter) to `server/.env` so
-  real AI answers (chat and categorize) replace the keyword/`AI_BUSY` fallbacks locally.
+  real AI answers (chat, categorize, drafts, and duplicate texts) replace the fallbacks locally.
 
 ## Open Questions
 
@@ -419,8 +476,51 @@ Update this file after every meaningful implementation change.
 - The auto-categorize prompt carries only the record's title and description plus the category
   names of the matching type — the narrowest data that can still pick a good category, per the
   privacy list in `project-overview.md`.
+- Unusual spending and duplicate warnings are computed per create request, returned with the
+  response, and never stored — unlike budget alerts, they are momentary advice about the record the
+  user just saved, so no migration or read state is needed (decided with the spec's wording "the
+  app warns when a new record has ...").
+- The duplicate rule matches expenses only (the feature is "Duplicate expense detection") with the
+  same title compared case-insensitively, the same amount, and the exact same date; the category is
+  deliberately not part of the match, because the same purchase miscategorized twice is still a
+  duplicate. Unusual spending is expense-only by its rule ("a single expense is more than 3 times
+  the user's average expense in that category").
+- The duplicate check degrades gracefully instead of failing: when AI is off, over its daily limit,
+  or every provider fails, the backend rule still warns with a fixed message, so a record can never
+  be blocked or lost because AI is unavailable. Only the AI-refined text and the
+  description-similarity judgment are lost in that case.
+- Warnings are computed before the record is written, so the new record never counts toward its own
+  category average or duplicate candidates and no exclusion logic is needed.
+- Natural language entry pre-fills the form instead of saving: the AI returns a draft, the
+  sentence tab switches to the form tab with the fields filled, and the existing Save path (with
+  all its validation) is the confirmation. This keeps invariant 5 trivially true and reuses one
+  tested create flow instead of adding a second one.
+- The AI returns the draft amount as plain digits (`amountText`) and the server converts it to
+  minor units with the same digit-based math as the client's parser, capped at the record column's
+  range — the model never does unit math, matching how chat receives pre-formatted money strings.
+- The draft prompt sends only the sentence, the category names, and today's date (the privacy list
+  for natural language entry). A category that does not resolve against the user's own categories
+  of the draft's type is returned as null, so the user picks one instead of the draft failing.
 - The Vite proxy keeps `/api` same-origin in local development so httpOnly cookies work without
   cross-site configuration. Production uses `VITE_API_URL` and credentialed CORS.
+- Insights shows one shared `InsightsCard` on both the dashboard and the reports page (decided with
+  Sahan on 2026-12-13), placed after the spending trend chart on each. The spec does not name a
+  page for the button, and both pages already carry the period selector the insights follow.
+- The insights prompt receives aggregates, not raw record rows (decided with Sahan on 2026-12-13):
+  period totals, expense totals per category with percentages, a trend, and the top 5 expenses,
+  each an amount, date, or category with pre-formatted money strings. Titles, descriptions, and
+  tags are outside the insights privacy list and never reach a provider, and aggregates keep the
+  prompt small even for a year of data.
+- The insights trend is bucketed by day for periods up to 92 days and by month beyond that. This
+  is prompt-size engineering like chat's 10-message history cap: a year of daily rows would bloat
+  the prompt, while monthly rows are still dates and amounts within the privacy list.
+- Insights are momentary text and never stored, like the record warnings: the user clicks
+  Generate and reads the summary, so no table, migration, or read state is needed. Regenerating
+  calls the endpoint again.
+- A period with no records refuses insights with 400 `NO_RECORDS_IN_PERIOD` before the daily
+  request is consumed. The client disables the button in that state (like Download PDF), so the
+  error is a server-side guard against stale UI, and a deterministic refusal never costs the user
+  a daily AI request.
 
 ## Session Notes
 
@@ -450,5 +550,21 @@ Update this file after every meaningful implementation change.
 - `server/src/test/setup-env.ts` now treats an empty `GOOGLE_CLIENT_ID` from `.env` as unset. The
   old `??=` kept the empty string, so every Google test failed with 503 `GOOGLE_NOT_CONFIGURED`
   once the server `.env` gained a `GOOGLE_CLIENT_ID=""` line.
+- When mocking `ai.providers.js` in a test, spread the real module with `importOriginal` and
+  override only `completeWithProviders` — `ai.categorize.ts` and `ai.duplicates.ts` also import
+  `extractJsonObject` from that module, and a mock factory that omits it makes the AI answer
+  parsing throw with a 500 instead of falling back.
+- Transient `ECONNRESET`/socket errors from `fetch` (AI providers, Resend, npm) are network drops,
+  not code bugs: the AI gateway already falls through to the next provider or the fallback, and a
+  failed npm/prisma command can simply be rerun.
+- The add-record dialog keeps its tab and draft state across a close, so `RecordDialog` resets
+  them in its close/submit handlers (not in an effect) — MUI keeps the closed dialog mounted, and
+  the react-hooks lint rule forbids synchronous setState inside effects.
+- `AuthProvider` renders children while the session query is still pending, so client tests that
+  click an AI-gated button (anything reading `user.aiEnabled`) must wait for the session first —
+  for example `await waitFor(() => expect(button).toBeEnabled())` before firing the click. A
+  synchronous `fireEvent.click` right after render is a silent no-op on the disabled button.
+- MUI v9 Alert sets the classes `MuiAlert-colorInfo` and `MuiAlert-colorWarning` (plus a bare
+  `MuiAlert-standard`), not the older `MuiAlert-standardInfo`/`standardWarning` names.
 - The OpenAPI generator script imports every router (`server/src/openapi/write-document.ts`); a new
   module must be added there or its routes stay out of `openapi.json` and the client types.
